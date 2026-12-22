@@ -1,58 +1,28 @@
-# Slower checks, started by hand: Mac features, live lookups, and a real MacTeX install.
-name: Full check
+name: Prompt probe
 on:
-  workflow_dispatch:
   push:
     branches: [mac-app]
-permissions:
-  contents: read
 jobs:
-  features:
-    if: github.event_name != 'push'
+  probe:
     runs-on: macos-15
-    timeout-minutes: 25
+    timeout-minutes: 8
     continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-      - run: python -m pip install . selenium
-      - run: brew install --cask basictex
-      - run: sudo safaridriver --enable
-      - run: python tests/mac_features.py
-        timeout-minutes: 8
-      - if: always()
-        run: for f in shots/*.png; do sips -Z 1000 -s format jpeg -s formatOptions 45 "$f" --out /tmp/s.jpg >/dev/null; echo "SHOT $(basename "$f" .png) $(base64 -i /tmp/s.jpg | tr -d '\n')"; done
-  mactex:
-    runs-on: macos-15
-    timeout-minutes: 75
-    continue-on-error: true
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-      - run: python -m pip install . selenium
+        with: {python-version: "3.13"}
+      - run: python -m pip install -q .
+      - run: python tests/prompt_probe.py
+        timeout-minutes: 3
       - run: |
-          df -h /
-          curl -sL -r 0-100000000 -o /dev/null --max-time 60 -w '%{speed_download} bytes/s from %{url_effective}\n' "$(brew cat --cask mactex-no-gui | sed -n 's/^  url "\(.*\)"$/\1/p' | sed "s/#{version.no_dots}/$(brew info --json=v2 --cask mactex-no-gui | python -c 'import json,sys;print(json.load(sys.stdin)["casks"][0]["version"].replace(".",""))')/")" || true
-      - name: Say yes when latex-desk offers MacTeX
-        shell: bash # stops on a failure in a pipe
-        run: |
-          (while sleep 60; do echo "$(date +%T) $(du -sh ~/Library/Caches/Homebrew/downloads 2>/dev/null | cut -f1) $(pgrep -lf 'curl|installer|sudo' | cut -c1-90 | tr '\n' ';')"; done) &
+          echo "TERM=$TERM"; ls /Library/TeX/texbin 2>&1 | head -2
           expect -c '
-            set timeout 2700
+            set timeout 25
+            exp_internal 1
             spawn latex-desk
-            # Wait for the whole question, as a person would: keys sent while it is still printing are lost.
             expect {
-              -re {Homebrew.*\[Y/n\] } { sleep 2; send "y\r" }
-              timeout { exit 1 }
+              -re {Homebrew.*\[Y/n\] } { sleep 2; send "n\r" }
+              timeout { puts "NO MATCH"; exit 1 }
             }
-            expect { eof {} timeout { puts "TIMED OUT"; exit 1 } }
-            exit [lindex [wait] 3]' | tr '\r' '\n' | grep --line-buffered -vE '^ *$|^ *#|^[-=O# ]+$'
-        timeout-minutes: 50
-      - run: ls -d "$HOME/Applications/LaTeX Desk.app" /Library/TeX/texbin/latexmk
-      - run: pgrep -x "LaTeX Desk" && osascript -e 'tell application "LaTeX Desk" to quit'
-      - run: sudo safaridriver --enable
-      - run: python tests/mac_features.py --full-tex
+            expect { eof {puts GOTEOF} timeout { puts "NO ANSWER" } }' 2>&1 | cat -v | cut -c1-400 | tail -60
+        timeout-minutes: 2
