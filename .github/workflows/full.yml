@@ -34,10 +34,13 @@ jobs:
         with:
           python-version: "3.13"
       - run: python -m pip install . selenium
-      - run: df -h /
+      - run: |
+          df -h /
+          curl -sL -r 0-100000000 -o /dev/null --max-time 60 -w '%{speed_download} bytes/s from %{url_effective}\n' "$(brew cat --cask mactex-no-gui | sed -n 's/^  url "\(.*\)"$/\1/p' | sed "s/#{version.no_dots}/$(brew info --json=v2 --cask mactex-no-gui | python -c 'import json,sys;print(json.load(sys.stdin)["casks"][0]["version"].replace(".",""))')/")" || true
       - name: Say yes when latex-desk offers MacTeX
         shell: bash # stops on a failure in a pipe
         run: |
+          (while sleep 60; do echo "$(date +%T) $(du -sh ~/Library/Caches/Homebrew/downloads 2>/dev/null | cut -f1) $(pgrep -lf 'curl|installer|sudo' | cut -c1-90 | tr '\n' ';')"; done) &
           expect -c '
             set timeout 2700
             spawn latex-desk
