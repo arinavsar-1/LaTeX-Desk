@@ -1,7 +1,9 @@
 name: Test
 on:
   push:
+    branches: [main]
   pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -19,7 +21,7 @@ jobs:
       - run: python -m unittest discover tests
   mac:
     runs-on: macos-latest
-    continue-on-error: true
+    continue-on-error: true  # it clicks through a real desktop, which can hiccup
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4

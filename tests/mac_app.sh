@@ -3,11 +3,7 @@
 # It writes to ~/LaTeX, so it is meant for a test machine.
 set -eu
 mkdir -p shots ~/LaTeX/sample
-shot() {
-  screencapture -x "shots/$1.png" || return 0
-  sips -Z 1100 -s format jpeg -s formatOptions 45 "shots/$1.png" --out /tmp/s.jpg >/dev/null
-  echo "SHOT $1 $(base64 -i /tmp/s.jpg | tr -d '\n')"
-}
+shot() { screencapture -x "shots/$1.png" || true; }
 fail() { echo "FAIL $1"; shot failed; exit 1; }
 wait_for() { for _ in $(seq 60); do if eval "$2"; then echo "ok   $1"; return; fi; sleep 0.5; done; fail "$1"; }
 

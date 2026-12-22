@@ -132,6 +132,18 @@ class ServerTest(unittest.TestCase):
                 cli.main(["--no-open"])
             started.assert_not_called()
 
+    def test_offers_to_install_mactex(self):
+        def which(name, path=None):
+            return "/opt/homebrew/bin/brew" if name == "brew" else None
+
+        for answer, runs in (("", 1), ("n", 0)):
+            with mock.patch.object(tex.shutil, "which", which), mock.patch.object(tex.sys, "platform", "darwin"), \
+                 mock.patch.object(tex.sys, "stdin") as stdin, mock.patch("builtins.input", return_value=answer), \
+                 mock.patch("builtins.print"), mock.patch.object(tex.subprocess, "run") as run:
+                stdin.isatty.return_value = True
+                self.assertFalse(tex.require_tex())
+                self.assertEqual(run.call_count, runs)
+
 
 if __name__ == "__main__":
     unittest.main()

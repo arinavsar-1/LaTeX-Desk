@@ -13,7 +13,7 @@ A LaTeX editor that runs on your own Mac. Edit, compile and see the PDF side by 
 
 ## What you need
 
-- A Mac with macOS 11 or newer, kept up to date, and Python 3.9 or newer.
+- A Mac with macOS 12 or newer and Safari 17.5 or newer (both come with macOS updates), and Python 3.9 or newer.
 - Apple's command line tools: `xcode-select --install`
 - [MacTeX](https://www.tug.org/mactex/mactex-download.html), which does the compiling (a download of several GB). LaTeX Desk checks for it and helps you install it.
 - For Overleaf sync only: a project whose owner has a paid Overleaf plan, and your own [Overleaf Git token](https://docs.overleaf.com/integrations-and-add-ons/git-integration-and-github-synchronization/git-integration/git-integration-authentication-tokens).
