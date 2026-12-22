@@ -1,0 +1,8 @@
+/* The browser draws the title bar. */
+body #titlebar{display:none}
+#deskmenu{position:fixed;z-index:9999;min-width:190px;max-width:340px;max-height:80vh;overflow:auto;margin:0;padding:5px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:9px;box-shadow:0 8px 28px #0004;font-size:13px}
+#deskmenu button{display:block;width:100%;min-height:0;padding:5px 10px;border:0;border-radius:5px;background:none;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#deskmenu button:not(:disabled):hover,#deskmenu button:focus{background:var(--acc2);outline:none}
+#deskmenu button:disabled{color:var(--mute);cursor:default}
+#deskmenu hr{margin:5px 8px;border:0;border-top:1px solid var(--line)}
+#deskmenu .sub{padding-left:14px}
