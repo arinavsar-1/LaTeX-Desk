@@ -110,9 +110,9 @@ The 🤖 button is at the top left of the window, next to Recompile.
 
 Click it, and choose Claude or OpenAI at the top of the window. Then ask a question, or leave the box empty to have the paper's errors fixed.
 
-<img src="https://raw.githubusercontent.com/arinavsar-1/LaTeX-Desk/main/docs/ask-answer.png?v=2" width="100%" alt="The question Why won't my dust settle? The paper won't compile either. Below it, an answer, a proposed one-character fix on line 14, and a button to apply it">
+<img src="https://raw.githubusercontent.com/arinavsar-1/LaTeX-Desk/main/docs/ask-answer.png?v=3" width="100%" alt="The question Why won't my paper compile? Below it, an answer, a proposed fix for a misspelled command on line 21, and a button to apply it">
 
-<sub>The paper and the answer are examples made for the picture.</sub>
+<sub>The answer is an example made for the picture.</sub>
 
 - **What is sent:** nothing until you press **Ask** or **Fix problems**. Then the company you chose gets your question, the compiler's messages, the lines around your cursor and around each problem, the setup lines of your main file, your last three questions and answers and, when they matter, your citation keys, labels or file names. The whole paper is sent only if you tick that box. **See exactly what is sent** shows the full text first. Switching between the two starts a new conversation, so neither gets what you asked the other.
 - **Changes:** the AI can't edit your files by itself. You see each proposed change and apply the ones you want. Changes that remove a lot of text start unticked. **Undo** takes them back, and the earlier text is kept in Version history.
