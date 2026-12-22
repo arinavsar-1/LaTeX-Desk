@@ -81,7 +81,7 @@ Select some text and choose **Comment or suggest** in the ••• menu, or pre
 
 The button is at the top left of the window, in the same row as Recompile. You can also press ⌘⇧C.
 
-<img src="https://raw.githubusercontent.com/arinavsar-1/LaTeX-Desk/main/docs/find-citation-button.png" width="645" alt="The toolbar at the top left: Recompile, the robot button, then Find citation, outlined in red">
+<img src="https://raw.githubusercontent.com/arinavsar-1/LaTeX-Desk/main/docs/find-citation-toolbar.png" width="100%" alt="The LaTeX Desk window. In the toolbar, from the left: a sidebar button, Recompile, the robot button, then Find citation, outlined in red">
 
 It opens this window:
 
