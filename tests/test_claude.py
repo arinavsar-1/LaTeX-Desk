@@ -11,7 +11,7 @@ import time
 import unittest
 from unittest import mock
 
-from latex_desk import claude
+from latex_desk import ai, claude
 from latex_desk.server import WEB
 import test_server
 
@@ -20,7 +20,7 @@ OTHER = "sk-ant-api03-someone-elses-made-up-key"
 
 
 class FakeKeychain:
-    """Understands the three commands claude.py writes to `security -i`."""
+    """Understands the three commands ai.py writes to `security -i`."""
 
     def __init__(self):
         self.key, self.locked = "", False
@@ -108,8 +108,8 @@ class ClaudeTest(unittest.TestCase):
         self.addCleanup(fake.server_close)
         self.addCleanup(fake.shutdown)
         self.keychain = FakeKeychain()
-        for name, value in (("API", "http://127.0.0.1:%d/v1/" % fake.server_address[1]), ("_security", self.keychain)):
-            p = mock.patch.object(claude, name, value)
+        for module, name, value in ((claude, "API", "http://127.0.0.1:%d/v1/" % fake.server_address[1]), (ai, "security", self.keychain)):
+            p = mock.patch.object(module, name, value)
             p.start()
             self.addCleanup(p.stop)
         # What someone else's keys on this computer would look like: they must not be used.
@@ -165,8 +165,8 @@ class ClaudeTest(unittest.TestCase):
         self.assertNotIn("/elsewhere", [s[1] for s in FakeApi.seen])
         FakeApi.mode = "long"
         self.assertTrue(self.call("claudeAsk", prompt="Hi", job="long")["truncated"])
-        self.assertEqual(self.call("claudeAsk", prompt="x" * (claude.MAX_PROMPT + 1), job="big")["code"], "prompt_too_large")
-        self.assertEqual(claude._jobs, {})
+        self.assertEqual(self.call("claudeAsk", prompt="x" * (ai.MAX_PROMPT + 1), job="big")["code"], "prompt_too_large")
+        self.assertEqual(ai._jobs, {})
 
     def test_no_connection(self):
         with mock.patch.object(claude, "API", "http://127.0.0.1:1/v1/"):
@@ -179,7 +179,7 @@ class ClaudeTest(unittest.TestCase):
         out = []
         t = threading.Thread(target=lambda: out.append(self.call("claudeAsk", prompt="Hi", job="s")))
         t.start()
-        while not self.call("claudeStop", job="s")["stopped"]:
+        while not self.call("aiStop", job="s")["stopped"]:
             time.sleep(0.02)
         t.join(5)
         self.assertEqual(out[0]["code"], "cancelled")
@@ -187,13 +187,13 @@ class ClaudeTest(unittest.TestCase):
         self.assertTrue(FakeApi.closed)
 
     def test_needs_the_token(self):
-        for name in claude.OPERATIONS:
+        for name in {**ai.OPERATIONS, **claude.OPERATIONS}:
             self.assertEqual(self.api(name, {"X-Desk-Token": "wrong"})[0], 403, name)
 
     def test_the_key_stays_off_command_lines(self):
-        with mock.patch.object(claude.subprocess, "run") as run:
+        with mock.patch.object(ai.subprocess, "run") as run:
             run.return_value.stdout = ""
-            _SECURITY(claude._item("add-generic-password", ' -U -w "%s"' % GOOD))
+            _SECURITY(ai._item("add-generic-password", claude.SERVICE, ' -U -w "%s"' % GOOD))
             self.assertNotIn(GOOD, " ".join(run.call_args.args[0]))
             self.assertIn(GOOD, run.call_args.kwargs["input"])
 
@@ -203,7 +203,7 @@ class ClaudeTest(unittest.TestCase):
                 self.assertIsNone(re.search(rb"sk-ant-[A-Za-z0-9_-]{8,}", f.read_bytes()), f)
 
 
-_SECURITY = claude._security
+_SECURITY = ai.security
 
 if __name__ == "__main__":
     unittest.main()

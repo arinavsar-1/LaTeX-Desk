@@ -149,27 +149,36 @@
   // Works like the ask function pages get inside Claude, plus "setup" for the key. The key only ever travels to the server.
   const orThrow = r => { if (r?.code) throw r; return r; };
   let jobs = 0;
-  async function sample(prompt, {signal, onText} = {}) {
+  // The AI is the person's choice: Claude with their own API key, or OpenAI with their own ChatGPT plan.
+  const ais = ['claude', 'openai'];
+  let ai = ais.includes(localStorage.getItem('ld.ai')) ? localStorage.getItem('ld.ai') : 'claude';
+  async function stoppable(op, args, signal) {
     if (signal?.aborted) throw {code: 'cancelled', message: ''};
-    const job = Date.now() + '-' + ++jobs, stop = () => { call('claudeStop', {job}).catch(() => {}); };
+    const job = Date.now() + '-' + ++jobs, stop = () => { call('aiStop', {job}).catch(() => {}); };
     signal?.addEventListener('abort', stop);
     try {
       const gone = new Promise((_, no) => signal?.addEventListener('abort', () => no({code: 'cancelled', message: ''})));
-      const r = orThrow(await Promise.race([call('claudeAsk', {prompt, job}), gone]));
-      onText?.({text: r.text, delta: r.text});
-      return r;
+      return orThrow(await Promise.race([call(op, {...args, job}), gone]));
     } finally { signal?.removeEventListener('abort', stop); }
   }
+  async function sample(prompt, {signal, onText} = {}) {
+    const r = await stoppable(ai + 'Ask', {prompt}, signal);
+    onText?.({text: r.text, delta: r.text});
+    return r;
+  }
   sample.setup = {
-    saved: async () => orThrow(await call('claudeSaved')).saved,
+    get ai() { return ai; },
+    choose: id => { if (ais.includes(id)) { ai = id; localStorage.setItem('ld.ai', id); } },
+    saved: async () => orThrow(await call(ai + 'Saved')).saved,
     save: async key => { orThrow(await call('claudeSave', {key})); },
-    forget: async () => { orThrow(await call('claudeForget')); }
+    signIn: async signal => { await stoppable('openaiSignIn', {}, signal); },
+    forget: async () => orThrow(await call(ai + 'Forget'))
   };
 
   const ready = signIn();
   window.claude = {use: async name => {
     if (!(await ready)) return null;
     if (name === 'desktop') return desktop;
-    return name === 'sample' && await call('claudeAvailable') ? sample : null;
+    return name === 'sample' && await call('aiAvailable') ? sample : null;
   }};
 })();
