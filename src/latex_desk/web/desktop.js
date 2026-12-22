@@ -145,6 +145,31 @@
     }}}
   };
 
+  // ---------- asking Claude, with the person's own API key (claude.py) ----------
+  // Works like the ask function pages get inside Claude, plus "setup" for the key. The key only ever travels to the server.
+  const orThrow = r => { if (r?.code) throw r; return r; };
+  let jobs = 0;
+  async function sample(prompt, {signal, onText} = {}) {
+    if (signal?.aborted) throw {code: 'cancelled', message: ''};
+    const job = Date.now() + '-' + ++jobs, stop = () => { call('claudeStop', {job}).catch(() => {}); };
+    signal?.addEventListener('abort', stop);
+    try {
+      const gone = new Promise((_, no) => signal?.addEventListener('abort', () => no({code: 'cancelled', message: ''})));
+      const r = orThrow(await Promise.race([call('claudeAsk', {prompt, job}), gone]));
+      onText?.({text: r.text, delta: r.text});
+      return r;
+    } finally { signal?.removeEventListener('abort', stop); }
+  }
+  sample.setup = {
+    saved: async () => orThrow(await call('claudeSaved')).saved,
+    save: async key => { orThrow(await call('claudeSave', {key})); },
+    forget: async () => { orThrow(await call('claudeForget')); }
+  };
+
   const ready = signIn();
-  window.claude = {use: async name => name === 'desktop' && await ready ? desktop : null};
+  window.claude = {use: async name => {
+    if (!(await ready)) return null;
+    if (name === 'desktop') return desktop;
+    return name === 'sample' && await call('claudeAvailable') ? sample : null;
+  }};
 })();

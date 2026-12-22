@@ -27,9 +27,10 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from .files import OPERATIONS
+from . import claude, files
 
 HOST = "127.0.0.1"
+OPERATIONS = {**files.OPERATIONS, **claude.OPERATIONS}
 WEB = Path(__file__).parent / "web"
 TYPES = {".html": "text/html", ".js": "text/javascript", ".css": "text/css"}
 MAX_BODY = 512 * 1024 * 1024

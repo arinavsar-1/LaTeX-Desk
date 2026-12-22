@@ -2,6 +2,13 @@
 
 A LaTeX editor that runs on your own Mac. Edit, compile and see the PDF side by side, with optional Overleaf sync.
 
+> **LaTeX Desk changes constantly, so update it often.** Quit the app, then run:
+>
+> ```sh
+> python3 -m pip install --upgrade git+https://github.com/arinavsar-1/LaTeX-Desk.git
+> latex-desk
+> ```
+
 ![LaTeX Desk with a sample paper open](https://raw.githubusercontent.com/arinavsar-1/LaTeX-Desk/main/docs/screenshot.png)
 
 - **Write:** autocomplete for citations, references and commands, spelling, find and replace, and an outline.
@@ -9,6 +16,9 @@ A LaTeX editor that runs on your own Mac. Edit, compile and see the PDF side by 
 - **Jump** between a line in the source and the same place in the PDF.
 - **Go back:** version history, with a PDF that marks what changed.
 - **Finish:** checks for missing references and repeated words, and packs a .zip for arXiv or a journal.
+- **Organize:** sort projects into folders (it starts with Papers and Proposals), or remove one from the list and keep its files.
+- **Review:** comments and suggested changes, with Accept and Reject. This is off until you turn it on.
+- **Ask Claude:** ask about your paper or have its LaTeX errors fixed, with your own Anthropic API key. You approve each change. Optional, and [use it with care](#ask-claude).
 - **Overleaf:** two-way sync through Overleaf's Git access.
 
 ## What you need
@@ -17,6 +27,7 @@ A LaTeX editor that runs on your own Mac. Edit, compile and see the PDF side by 
 - Apple's command line tools: `xcode-select --install`
 - [MacTeX](https://www.tug.org/mactex/mactex-download.html), which does the compiling (a download of several GB). LaTeX Desk checks for it and helps you install it.
 - For Overleaf sync only: a project whose owner has a paid Overleaf plan, and your own [Overleaf Git token](https://docs.overleaf.com/integrations-and-add-ons/git-integration-and-github-synchronization/git-integration/git-integration-authentication-tokens).
+- For Ask Claude only: your own Anthropic API key, which Anthropic bills you for.
 - Optional: [pandoc](https://pandoc.org/installing.html), for better Word imports.
 
 ## Install
@@ -55,6 +66,27 @@ To use a browser instead of the app, run `latex-desk --tab`. `latex-desk --help`
 
 The token is kept in your Mac's Keychain. Never share it.
 
+### Comments and suggested changes
+
+Select some text and choose **Comment or suggest** in the ••• menu, or press ⌘⌥M. The first time, LaTeX Desk explains what the feature does and asks before turning it on.
+
+- They are saved in your `.tex` files, so anyone you send the source to can read them. The submission package leaves comments out, and isn't made while suggestions are open.
+- They don't appear in Overleaf's own review panel, and comments made there don't appear here. A co-author can add one by typing `%% COMMENT (Name): text` on its own line in the source.
+- Suggestions show in the PDF, blue for added and red for removed, until you accept or reject them.
+- Syncing through Git, with or without this feature, [can move or delete comments and tracked changes](https://docs.overleaf.com/integrations-and-add-ons/git-integration-and-github-synchronization/git-integration) in Overleaf's review panel.
+
+### Ask Claude
+
+> **Use with discretion.** Claude can make mistakes, and accidental deletions are possible. Read every change before you apply it.
+
+Click **Ask Claude** next to Recompile, and paste an [Anthropic API key](https://platform.claude.com/settings/keys). Then ask a question, or leave the box empty to have the paper's errors fixed.
+
+- **Who pays:** you do. Anthropic bills your API account for what you use, at its [API prices](https://platform.claude.com/docs/en/about-claude/pricing) for Claude Opus 5.6. This is separate from a Claude subscription, which can't be used here.
+- **What is sent:** nothing until you press **Ask** or **Fix problems**. Then Anthropic gets your question, the compiler's messages, the lines around your cursor and around each problem, the setup lines of your main file, your last three questions and answers and, when they matter, your citation keys, labels or file names. The whole paper is sent only if you tick that box. **See exactly what is sent** shows the full text first.
+- **Changes:** Claude can't edit your files by itself. You see each proposed change and apply the ones you want. Changes that remove a lot of text start unticked. **Undo** takes them back, and the earlier text is kept in Version history.
+- **Your key** is kept in your Mac's Keychain. **Forget key** removes it. Never share it.
+- Accounts with zero data retention can't use this model.
+
 ### Update or remove
 
 To update, quit LaTeX Desk, then run:
@@ -76,18 +108,18 @@ LaTeX Desk reads and writes your files and runs LaTeX and Git, so it can do anyt
 - Its server listens only on your own computer (127.0.0.1).
 - Every request needs a secret that only the LaTeX Desk window has, so other websites open in your browser can't use it.
 - **iCloud backup is on by default.** If you use iCloud Drive, a copy of each open project is kept in its `LaTeX` folder. Turn it off under **•••** → Settings.
-- Nothing else is uploaded, except to Overleaf if you turn on sync. Looking up a citation sends its DOI or arXiv ID to doi.org.
+- Nothing else is uploaded, except to Overleaf if you turn on sync, and to Anthropic when you use [Ask Claude](#ask-claude). Looking up a citation sends its DOI or arXiv ID to doi.org.
 - The PDF viewer has script execution turned off, which closes [CVE-2024-4367](https://github.com/advisories/GHSA-wgrm-67xf-hhpq).
 
 As with any LaTeX editor, only compile papers from people you trust.
 
 ## Status
 
-Beta, and made for macOS. On Linux it opens in a browser, without spelling or a saved Overleaf token. It doesn't run on Windows.
+Beta, and made for macOS. On Linux it opens in a browser, without spelling, Ask Claude or a saved Overleaf token. It doesn't run on Windows.
 
 To run the tests from a copy of this repository: `pip install -e .`, then `python -m unittest discover tests`.
 
-LaTeX Desk is not affiliated with Overleaf.
+LaTeX Desk is not affiliated with Overleaf or Anthropic.
 
 ## License
 
