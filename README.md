@@ -103,7 +103,15 @@ This is new, and searching with a real SciX token hasn't been confirmed yet. Che
 
 > **Use with discretion.** Claude can make mistakes, and accidental deletions are possible. Read every change before you apply it.
 
-Click the 🤖 button next to Recompile, and paste an [Anthropic API key](https://platform.claude.com/settings/keys). Then ask a question, or leave the box empty to have the paper's errors fixed.
+The 🤖 button is at the top left of the window, next to Recompile.
+
+<img src="https://raw.githubusercontent.com/arinavsar-1/LaTeX-Desk/main/docs/ask-button.png" width="100%" alt="The LaTeX Desk window with a sample paper called Dust to Dust: Cleaning Up After Messy Planetesimals. The robot button, to the right of Recompile, is outlined in red">
+
+Click it, and paste an [Anthropic API key](https://platform.claude.com/settings/keys). Then ask a question, or leave the box empty to have the paper's errors fixed.
+
+<img src="https://raw.githubusercontent.com/arinavsar-1/LaTeX-Desk/main/docs/ask-answer.png" width="100%" alt="The question Why won't my dust settle? The paper won't compile either. Below it, an answer, a proposed one-character fix on line 14, and a button to apply it">
+
+<sub>The paper and the answer are examples made for the picture.</sub>
 
 - **Who pays:** you do. Anthropic bills your API account for what you use, at its [API prices](https://platform.claude.com/docs/en/about-claude/pricing) for Claude Opus 5.6. This is separate from a Claude subscription, which can't be used here.
 - **What is sent:** nothing until you press **Ask** or **Fix problems**. Then Anthropic gets your question, the compiler's messages, the lines around your cursor and around each problem, the setup lines of your main file, your last three questions and answers and, when they matter, your citation keys, labels or file names. The whole paper is sent only if you tick that box. **See exactly what is sent** shows the full text first.
