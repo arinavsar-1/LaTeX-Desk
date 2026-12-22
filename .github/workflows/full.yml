@@ -2,10 +2,13 @@
 name: Full check
 on:
   workflow_dispatch:
+  push:
+    branches: [mac-app]
 permissions:
   contents: read
 jobs:
   features:
+    if: github.event_name != 'push'
     runs-on: macos-15
     timeout-minutes: 25
     continue-on-error: true
@@ -22,7 +25,7 @@ jobs:
       - if: always()
         run: for f in shots/*.png; do sips -Z 1000 -s format jpeg -s formatOptions 45 "$f" --out /tmp/s.jpg >/dev/null; echo "SHOT $(basename "$f" .png) $(base64 -i /tmp/s.jpg | tr -d '\n')"; done
   mactex:
-    runs-on: macos-latest
+    runs-on: macos-15
     timeout-minutes: 75
     continue-on-error: true
     steps:
@@ -33,13 +36,19 @@ jobs:
       - run: python -m pip install . selenium
       - run: df -h /
       - name: Say yes when latex-desk offers MacTeX
+        shell: bash # stops on a failure in a pipe
         run: |
           expect -c '
-            set timeout 3600
+            set timeout 2700
             spawn latex-desk
-            expect "Install it now with Homebrew?" { send "y\r" } timeout { exit 1 }
-            expect eof
-            exit [lindex [wait] 3]' | tail -30
+            # Wait for the whole question, as a person would: keys sent while it is still printing are lost.
+            expect {
+              -re {Homebrew.*\[Y/n\] } { sleep 2; send "y\r" }
+              timeout { exit 1 }
+            }
+            expect { eof {} timeout { puts "TIMED OUT"; exit 1 } }
+            exit [lindex [wait] 3]' | tr '\r' '\n' | grep --line-buffered -vE '^ *$|^ *#|^[-=O# ]+$'
+        timeout-minutes: 50
       - run: ls -d "$HOME/Applications/LaTeX Desk.app" /Library/TeX/texbin/latexmk
       - run: pgrep -x "LaTeX Desk" && osascript -e 'tell application "LaTeX Desk" to quit'
       - run: sudo safaridriver --enable
