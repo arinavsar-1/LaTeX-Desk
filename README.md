@@ -2,6 +2,13 @@
 
 A LaTeX editor that runs on your own Mac. Edit, compile and see the PDF side by side, with optional Overleaf sync.
 
+> **LaTeX Desk changes constantly, so update it often.** Quit the app, then run:
+>
+> ```sh
+> python3 -m pip install --upgrade git+https://github.com/arinavsar-1/LaTeX-Desk.git
+> latex-desk
+> ```
+
 ![LaTeX Desk with a sample paper open](https://raw.githubusercontent.com/arinavsar-1/LaTeX-Desk/main/docs/screenshot.png)
 
 - **Write:** autocomplete for citations, references and commands, spelling, find and replace, and an outline.
