@@ -36,7 +36,7 @@ def check(name, ok, detail=""):
 
 
 def sh(cmd, **k):
-    return subprocess.run(cmd, shell=True, capture_output=True, text=True, **k)
+    return subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=60, **k)
 
 
 def wait(test, seconds=30):
@@ -60,7 +60,8 @@ class Page:
             line = self.server.stdout.readline()
             assert line, "the server stopped"
             url = re.search(r"http\S+", line)
-        self.d = webdriver.Safari()
+        self.d = webdriver.Safari() if sys.platform == "darwin" else webdriver.Chrome()
+        self.d.set_script_timeout(20)
         self.d.set_window_size(1400, 850)
         self.d.get(url.group())
 
@@ -140,7 +141,7 @@ def citations(p):
     p.fill("cin", "10.1038/this-is-not-a-real-doi-0000")
     msg = wait(lambda: re.search("No paper|Couldn", p.text("cmsg")), 40)
     check("says so when a DOI doesn't exist", msg and "No paper" in p.text("cmsg"), p.text("cmsg"))
-    p.click("cclose") if p.js("return !!document.getElementById('cclose')") else p.js("document.getElementById('citebox').hidden=true")
+    p.js("document.querySelector('[data-close=citebox]').click()")
 
 
 def compiles(p):
@@ -162,8 +163,11 @@ def token(p, secret):
     p.click("oltokensave")
     check("token saved", wait(lambda: p.shown("oltokenok"), 20), p.text("status"))
     check("token field is emptied", p.js("return document.getElementById('oltoken').value") == "")
-    r = sh("security find-internet-password -s git.overleaf.com -w")
-    check("token is in the keychain", r.stdout.strip() == secret, r.stderr)
+    # Listing the item needs no permission. Its password is read by the helper that stored it, as the app does.
+    r = sh("security find-internet-password -s git.overleaf.com")
+    check("token is in the keychain", r.returncode == 0 and secret not in r.stdout, r.stderr)
+    r = sh("printf 'protocol=https\\nhost=git.overleaf.com\\n\\n' | git credential-osxkeychain get")
+    check("Git gets the same token back", "password=" + secret in r.stdout, r.stderr)
     kept = [f for f in Path.home().glob("L*/**/*") if f.is_file() and f.stat().st_size < 3e6 and "LaTeX" in str(f) and secret.encode() in f.read_bytes()]
     check("token isn't in LaTeX Desk's files", not kept, kept)
 
