@@ -6,14 +6,30 @@ permissions:
   contents: read
 jobs:
   probe:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, macos-15, macos-15-intel]
+    runs-on: ${{ matrix.os }}
     continue-on-error: true
-    timeout-minutes: 5
+    timeout-minutes: 14
     steps:
+      - uses: actions/checkout@v4
       - run: |
           set +e
-          for d in 10.48550/arXiv.1801.02634 10.48550/arxiv.1801.02634 10.3847/1538-3881/aabc4f 10.5281/zenodo.4159731; do
-            echo "=== $d"; curl -sSL --max-time 40 -H 'Accept: application/x-bibtex' -w '\nHTTP %{http_code} %{time_total}s %{num_redirects} %{url_effective}\n' "https://doi.org/$d" | cut -c1-600; done
-          echo "=== verbose"; curl -sSIL --max-time 40 -H 'Accept: application/x-bibtex' https://doi.org/10.48550/arXiv.1801.02634 | grep -iE '^(HTTP|location|retry|server|content-type)'
-          for u in https://arxiv.org/bibtex/1801.02634 https://arxiv.org/bibtex/astro-ph/0112068 https://arxiv.org/bibtex/2999.99999; do echo "=== $u"; curl -sSL --max-time 40 -w '\nHTTP %{http_code} %{time_total}s\n' $u | cut -c1-800; done
-          echo "=== git overleaf"; printf '#!/bin/sh\necho made-up\n' > /tmp/ask; chmod +x /tmp/ask; GIT_ASKPASS=/tmp/ask GIT_TERMINAL_PROMPT=0 git -c credential.helper= ls-remote https://git@git.overleaf.com/000000000000000000000000
+          export PATH="/Library/TeX/texbin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:$PATH"
+          sw_vers; which curl grep git; curl --version | head -1; /usr/bin/curl --version | head -1
+          for c in curl /usr/bin/curl; do for d in 10.48550/arXiv.1801.02634 10.1038/s41586-020-2649-2; do echo "=== $c $d"; LC_ALL=C $c -sSLf --max-time 25 -H 'Accept: application/x-bibtex' -w '\nHTTP %{http_code} %{url_effective}\n' "https://doi.org/$d" | cut -c1-200; echo "exit ${PIPESTATUS[0]}"; done; done
+          echo "=== verbose"; curl -svLf --max-time 25 -H 'Accept: application/x-bibtex' https://doi.org/10.48550/arXiv.1801.02634 2>&1 >/dev/null | grep -vE '^[{}]' | tail -40 | cut -c1-200
+          echo "=== arxiv"; curl -sSLf --max-time 25 https://arxiv.org/bibtex/1801.02634 | head -c 200; echo
+          echo "=== grep"; printf '\\citation{x}\n' > /tmp/aux; grep -q '\citation' /tmp/aux; echo "plain $?"; grep -qF '\citation' /tmp/aux; echo "fixed $?"
+          echo "=== spelling"
+          printf 'mistaks\nsentense\nmistake\nclmp\nobservatons\nteh\nspectrums\n' | osascript -l JavaScript -e 'ObjC.import("AppKit");var s=ObjC.unwrap($.NSString.alloc.initWithDataEncoding($.NSFileHandle.fileHandleWithStandardInput.readDataToEndOfFile,4));var c=$.NSSpellChecker.sharedSpellChecker;c.setLanguage("en");var o=[];s.split("\n").forEach(function(w){if(w)o.push(w+" "+Number(c.checkSpellingOfStringStartingAt(w,0).length))});o.push("lang "+ObjC.unwrap(c.language));o.join("\n")'
+      - run: brew install --cask basictex
+      - run: |
+          set +e
+          export PATH="/Library/TeX/texbin:$PATH"; which latexmk pdflatex bibtex
+          mkdir -p /tmp/p/.texbuild; cd /tmp/p
+          printf '\\documentclass{article}\\begin{document}\\cite{a}\\bibliographystyle{plain}\\bibliography{refs}\\end{document}' > main.tex; printf '@article{a,title={T},author={B, C},year=2020,journal={J}}' > refs.bib
+          pdflatex -interaction=nonstopmode -output-directory=.texbuild main.tex > /dev/null; echo "tex $?"
+          (cd .texbuild && BIBINPUTS=..: BSTINPUTS=..: bibtex main); echo "bibtex $?"; ls .texbuild
