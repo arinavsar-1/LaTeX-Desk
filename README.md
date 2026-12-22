@@ -9,7 +9,7 @@ A LaTeX editor that runs on your own Mac. Edit, compile and see the PDF side by 
 - **Jump** between a line in the source and the same place in the PDF.
 - **Go back:** version history, with a PDF that marks what changed.
 - **Finish:** checks for missing references and repeated words, and packs a .zip for arXiv or a journal.
-- **Organize:** group projects in folders, or remove one from the list and keep its files.
+- **Organize:** sort projects into folders (it starts with Papers and Proposals), or remove one from the list and keep its files.
 - **Overleaf:** two-way sync through Overleaf's Git access.
 
 ## What you need
