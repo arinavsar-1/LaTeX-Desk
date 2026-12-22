@@ -1,0 +1,47 @@
+# Slower checks, started by hand: Mac features, live lookups, and a real MacTeX install.
+name: Full check
+on:
+  workflow_dispatch:
+  push:
+    branches: [mac-app]
+permissions:
+  contents: read
+jobs:
+  features:
+    runs-on: macos-latest
+    timeout-minutes: 25
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python -m pip install . selenium
+      - run: brew install --cask basictex
+      - run: sudo safaridriver --enable
+      - run: python tests/mac_features.py
+      - if: always()
+        run: for f in shots/*.png; do sips -Z 1000 -s format jpeg -s formatOptions 45 "$f" --out /tmp/s.jpg >/dev/null; echo "SHOT $(basename "$f" .png) $(base64 -i /tmp/s.jpg | tr -d '\n')"; done
+  mactex:
+    runs-on: macos-latest
+    timeout-minutes: 75
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python -m pip install . selenium
+      - run: df -h /
+      - name: Say yes when latex-desk offers MacTeX
+        run: |
+          expect -c '
+            set timeout 3600
+            spawn latex-desk
+            expect "Install it now with Homebrew?" { send "y\r" } timeout { exit 1 }
+            expect eof
+            exit [lindex [wait] 3]' | tail -30
+      - run: ls -d "$HOME/Applications/LaTeX Desk.app" /Library/TeX/texbin/latexmk
+      - run: pgrep -x "LaTeX Desk" && osascript -e 'tell application "LaTeX Desk" to quit'
+      - run: sudo safaridriver --enable
+      - run: python tests/mac_features.py --full-tex
