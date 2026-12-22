@@ -3,7 +3,11 @@
 # It writes to ~/LaTeX, so it is meant for a test machine.
 set -eu
 mkdir -p shots ~/LaTeX/sample
-shot() { screencapture -x "shots/$1.png" || true; }
+shot() {
+  screencapture -x "shots/$1.png" || return 0
+  sips -Z 1100 -s format jpeg -s formatOptions 45 "shots/$1.png" --out /tmp/s.jpg >/dev/null
+  echo "SHOT $1 $(base64 -i /tmp/s.jpg | tr -d '\n')"
+}
 fail() { echo "FAIL $1"; shot failed; exit 1; }
 wait_for() { for _ in $(seq 60); do if eval "$2"; then echo "ok   $1"; return; fi; sleep 0.5; done; fail "$1"; }
 
@@ -21,8 +25,10 @@ latex-desk
 codesign --verify "$APP" && echo "ok   signature"
 wait_for "app runs" 'pgrep -xq "LaTeX Desk"'
 wait_for "server runs" 'pgrep -fq "latex_desk --for-app"'
-wait_for "page connected" 'lsof -nP -iTCP:47823 -sTCP:ESTABLISHED | grep -qi webkit'
+wait_for "page connected" 'lsof -nP -iTCP:47823 -sTCP:ESTABLISHED | grep -v Python | grep -q com.apple'
 sleep 4; shot 1-open
+osascript -e 'tell application "System Events" to tell process "LaTeX Desk" to get {position, size} of window 1' || true
+osascript -e 'tell application "System Events" to tell process "LaTeX Desk" to get name of menu bar items of menu bar 1' || true
 
 before=$(stat -f %m "$APP/Contents/Info.plist")
 latex-desk
@@ -46,7 +52,7 @@ wait_for "app quits" '! pgrep -xq "LaTeX Desk"'
 wait_for "server stops with it" '! pgrep -fq "latex_desk --for-app"'
 
 open "$APP"
-wait_for "opens from Finder" 'lsof -nP -iTCP:47823 -sTCP:ESTABLISHED | grep -qi webkit'
+wait_for "opens from Finder" 'lsof -nP -iTCP:47823 -sTCP:ESTABLISHED | grep -v Python | grep -q com.apple'
 sleep 3; shot 2-reopened
 pkill -9 -x "LaTeX Desk"
 wait_for "server stops after a crash" '! pgrep -fq "latex_desk --for-app"'

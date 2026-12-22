@@ -13,44 +13,40 @@ A LaTeX editor that runs on your own Mac. Edit, compile and see the PDF side by 
 
 ## What you need
 
-- A Mac with Python 3.9 or newer.
-- [MacTeX](https://tug.org/mactex/), which does the compiling (a large download).
-- Apple's command line tools, for installing from GitHub and for Overleaf sync: `xcode-select --install`
+- A Mac with macOS 11 or newer, kept up to date, and Python 3.9 or newer.
+- Apple's command line tools: `xcode-select --install`
+- [MacTeX](https://www.tug.org/mactex/mactex-download.html), which does the compiling (a download of several GB). LaTeX Desk checks for it and helps you install it.
 - For Overleaf sync only: a project whose owner has a paid Overleaf plan, and your own [Overleaf Git token](https://docs.overleaf.com/integrations-and-add-ons/git-integration-and-github-synchronization/git-integration/git-integration-authentication-tokens).
 - Optional: [pandoc](https://pandoc.org/installing.html), for better Word imports.
 
 ## Install
 
+In Terminal:
+
 ```sh
 python3 -m pip install git+https://github.com/arinavsar-1/latex-desk.git
+latex-desk
 ```
 
-If pip says the environment is "externally managed" (common with Homebrew's Python), give LaTeX Desk its own environment:
+The second command checks for MacTeX, puts **LaTeX Desk** in the Applications folder in your home folder, and opens it. After that, open it like any other app, from Spotlight, Finder or the Dock.
+
+pip can't install MacTeX itself. If it's missing, `latex-desk` offers to install it with [Homebrew](https://brew.sh), or opens the download page if you don't have Homebrew. The app opens once MacTeX is there.
+
+If pip says the environment is "externally managed" (common with Homebrew's Python), give LaTeX Desk its own environment instead:
 
 ```sh
 python3 -m venv ~/.latex-desk
 ~/.latex-desk/bin/pip install git+https://github.com/arinavsar-1/latex-desk.git
+~/.latex-desk/bin/latex-desk
 ```
 
-and use `~/.latex-desk/bin/latex-desk` in place of `latex-desk` below.
+If `latex-desk` isn't found after installing, use `python3 -m latex_desk`.
 
 ## Use
 
-```sh
-latex-desk
-```
-
-LaTeX Desk opens in a window of its own if you have Chrome, Edge or Brave, and otherwise in a tab of your default browser. Keep the Terminal window open while you work, and press Ctrl+C there to quit. Running `latex-desk` again while it is open gives you a new window.
-
 Click **＋ Add** under Projects to start. Keep your papers in a folder called `LaTeX` in your home folder, because macOS can block access to Documents, Desktop, Downloads and iCloud.
 
-| Option | What it does |
-| --- | --- |
-| `--tab` | opens a tab in your default browser |
-| `--port 47900` | uses another port, if the usual one (47823) is taken |
-| `--no-open` | only prints the link |
-
-If `latex-desk` isn't found after installing, use `python3 -m latex_desk`.
+To use a browser instead of the app, run `latex-desk --tab`. `latex-desk --help` lists the other options.
 
 ### Overleaf sync
 
@@ -61,17 +57,22 @@ The token is kept in your Mac's Keychain. Never share it.
 
 ### Update or remove
 
+To update, quit LaTeX Desk, then run:
+
 ```sh
-python3 -m pip install --force-reinstall git+https://github.com/arinavsar-1/latex-desk.git
-python3 -m pip uninstall latex-desk
+python3 -m pip install --upgrade git+https://github.com/arinavsar-1/latex-desk.git
+latex-desk
 ```
+
+To remove it, move LaTeX Desk from your Applications folder to the Trash, then run `python3 -m pip uninstall latex-desk`.
 
 Your papers are ordinary files and stay where they are. Version history is in `~/Library/Application Support/LaTeX Desk`.
 
 ## Safety
 
-LaTeX Desk reads and writes your files and runs LaTeX and Git, so it has the same access to your Mac as any program you start in Terminal.
+LaTeX Desk reads and writes your files and runs LaTeX and Git, so it can do anything your own account can.
 
+- The app is compiled on your own Mac from [main.m](src/latex_desk/mac/main.m), so there is no prebuilt program to trust.
 - Its server listens only on your own computer (127.0.0.1).
 - Every request needs a secret that only the LaTeX Desk window has, so other websites open in your browser can't use it.
 - **iCloud backup is on by default.** If you use iCloud Drive, a copy of each open project is kept in its `LaTeX` folder. Turn it off under **•••** → Settings.
@@ -82,7 +83,7 @@ As with any LaTeX editor, only compile papers from people you trust.
 
 ## Status
 
-Beta, and made for macOS. Most of it also runs on Linux, where it is tested, but spelling and saving an Overleaf token need a Mac. It doesn't run on Windows.
+Beta, and made for macOS. On Linux it opens in a browser, without spelling or a saved Overleaf token. It doesn't run on Windows.
 
 To run the tests from a copy of this repository: `pip install -e .`, then `python -m unittest discover tests`.
 
