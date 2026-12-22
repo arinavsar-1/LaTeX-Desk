@@ -2657,10 +2657,11 @@ let citeFound = '';
 function openCite() {
   if (!root) { setStatus('Open a project first.'); return; }
   $('citebox').hidden = false; $('cin').value = ''; $('cprev').hidden = true; $('cmsg').textContent = ''; $('cadd').disabled = $('caddonly').disabled = true; citeFound = '';
-  const s = $('cbib'), used = index.uses.length ? Object.values(index.texts).map(t => (t.match(/\\(?:bibliography|addbibresource)\{([^},]+)/) || [])[1]).filter(Boolean).map(x => x.replace(/\.bib$/, '') + '.bib') : [];
+  const s = $('cbib'), used = index.texts ? Object.values(index.texts).map(t => (t.match(/\\(?:bibliography|addbibresource)\{([^},]+)/) || [])[1]).filter(Boolean).map(x => x.replace(/\.bib$/, '') + '.bib') : [];
   s.textContent = '';
   const bibs = files.filter(f => /\.bib$/i.test(f));
-  (bibs.length ? bibs : ['references.bib']).forEach(f => s.append(new Option(f + (bibs.length ? '' : ' (new file)'), f)));
+  const fresh = used.length && !used.some(f => bibs.includes(f)) ? [used[0]] : bibs.length ? [] : ['references.bib']; // the paper may name a .bib that doesn't exist yet
+  [...fresh, ...bibs].forEach(f => s.append(new Option(f + (bibs.includes(f) ? '' : ' (new file)'), f)));
   const u = bibs.find(f => used.includes(f)); if (u) s.value = u;
   $('cin').focus();
 }
@@ -2668,7 +2669,7 @@ function readCiteInput(t) {
   t = t.trim();
   if (/@\w+\s*\{/.test(t)) return {bib: t.slice(t.search(/@\w+\s*\{/))};
   const ax = t.match(/(?:arxiv[.:\/]\s*(?:org\/(?:abs|pdf|html)\/)?|^)(\d{4}\.\d{4,5}|[a-z-]+(?:\.[A-Z]{2})?\/\d{7})(?:v\d+)?/i);
-  if (ax) return {doi: '10.48550/arXiv.' + ax[1]};
+  if (ax) return {doi: '10.48550/arXiv.' + ax[1], arxiv: ax[1]};
   const d = t.match(/10\.\d{4,9}\/[^\s"<>{}]+/);
   return d ? {doi: d[0].replace(/[.,;)]+$/, '')} : null;
 }
@@ -2680,10 +2681,12 @@ async function lookupCite() {
   if (!bib) {
     $('cmsg').textContent = 'Looking up ' + got.doi + '…';
     const asked = $('cin').value;
-    const r = await sh(`curl -sSLf --max-time 25 -H 'Accept: application/x-bibtex' ${q('https://doi.org/' + encodeURI(got.doi))}`, {timeout: 30000});
+    const r = await sh(`curl -sSLf --max-time 25 -H 'Accept: application/x-bibtex' ${q('https://doi.org/' + encodeURI(got.doi))}` + (got.arxiv ? ` || curl -sSLf --max-time 25 ${q('https://arxiv.org/bibtex/' + got.arxiv)}` : ''), {timeout: 60000});
     if (asked !== $('cin').value) return;
     bib = (r.stdout || '').trim();
     if (r.code !== 0 || !/@\w+\s*\{/.test(bib)) { $('cmsg').textContent = /404/.test(r.stderr) ? 'No paper has that DOI or arXiv ID.' : 'Couldn’t look that up. Check your connection, or paste the BibTeX from ADS instead.'; return; }
+    bib = bib.replace(/<(su[bp])>\s*([^<>]*?)\s*<\/\1>/gi, (m, t, x) => (/b/i.test(t) ? '$_{' : '$^{') + x + '}$').replace(/<\/?(?:su[bp]|inf|i|b|em|strong|scp|mml:\w+)\b[^<>]*>/gi, '')
+      .replace(/(\bauthor\s*=\s*\{)\s*and\s+/i, '$1').replace(/(\bdoi\s*=\s*\{)https?:\/\/(?:dx\.)?doi\.org\//i, '$1');
     bib = bib.replace(/,\s*(\w+)\s*=\s*(?=[{"\d])/g, ',\n  $1 = ').replace(/\s*\}\s*$/, '\n}');
   }
   const e = parseBib(bib, '');
