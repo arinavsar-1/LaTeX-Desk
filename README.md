@@ -15,10 +15,10 @@ A LaTeX editor that runs on your own Mac. Edit, compile and see the PDF side by 
 - **Compile:** uses your own TeX installation, recompiles when a figure changes, and explains common errors in plain words.
 - **Jump** between a line in the source and the same place in the PDF.
 - **Go back:** version history, with a PDF that marks what changed.
-- **Finish:** checks for missing references and repeated words, and packs a .zip for arXiv or a journal.
+- **Finish:** checks for missing references and repeated words, and packs a .zip for a journal or arXiv, [checked against arXiv's rules](#submission-package).
 - **Organize:** sort projects into folders (it starts with Papers and Proposals), or remove one from the list and keep its files.
 - **Review:** comments and suggested changes, with Accept and Reject. This is off until you turn it on.
-- **Find citation:** search SciX (the new home of NASA ADS) for a paper, choose what to call it, and add its BibTeX to your .bib file. A DOI or arXiv link works too.
+- **Find citation:** search SciX (the new home of NASA ADS) for a paper, choose what to call it, and [add its BibTeX to your .bib file](#find-citation). A DOI or arXiv link works too.
 - **Ask Claude:** ask about your paper or have its LaTeX errors fixed, with your own Anthropic API key. You approve each change. Optional, and [use it with care](#ask-claude).
 - **Overleaf:** two-way sync through Overleaf's Git access.
 
@@ -79,15 +79,25 @@ Select some text and choose **Comment or suggest** in the ••• menu, or pre
 
 ### Find citation
 
-Click **Find citation**, type a title, author or year, and press Return. Pick the paper, choose the name you want to use in `\cite{}`, then add it to your .bib file or add and cite it at once. The first search asks for your SciX token, which is kept in your Mac's Keychain. Searches go to SciX, which sets a daily limit and has its own [terms](https://adsabs.github.io/scixhelp/policies-scix/terms/).
+<img src="https://raw.githubusercontent.com/arinavsar-1/LaTeX-Desk/main/docs/find-citation.png" width="600" alt="Find citation with a paper found and its BibTeX ready to add">
+
+1. Click **Find citation**, type a title, author or year, and press Return. You can also paste a DOI, an arXiv link or BibTeX.
+2. Pick the paper, and choose the name you want to use in `\cite{}`.
+3. Edit the BibTeX if you like, then click **Add** to save it to your .bib file.
+
+It tells you if the paper is already in your bibliography or the name is taken. The first search asks for your SciX token, which is kept in your Mac's Keychain. Searches go to SciX, which sets a daily limit and has its own [terms](https://adsabs.github.io/scixhelp/policies-scix/terms/).
 
 This is new, and searching with a real SciX token hasn't been confirmed yet. Check each entry before you use it.
+
+### Submission package
+
+**•••** → Submission package compiles a copy of your paper on its own and checks it against [arXiv's documented rules](https://info.arxiv.org/help/submit_tex.html). If it finds errors, it lists them and offers to fix what it can, in the copy only. LaTeX errors go to Claude, if you have set up Ask Claude and agree. You see each change, and your own files change only if you say so. Always look through the PDF arXiv makes before you submit.
 
 ### Ask Claude
 
 > **Use with discretion.** Claude can make mistakes, and accidental deletions are possible. Read every change before you apply it.
 
-Click **Ask Claude** next to Recompile, and paste an [Anthropic API key](https://platform.claude.com/settings/keys). Then ask a question, or leave the box empty to have the paper's errors fixed.
+Click the 🤖 button next to Recompile, and paste an [Anthropic API key](https://platform.claude.com/settings/keys). Then ask a question, or leave the box empty to have the paper's errors fixed.
 
 - **Who pays:** you do. Anthropic bills your API account for what you use, at its [API prices](https://platform.claude.com/docs/en/about-claude/pricing) for Claude Opus 5.6. This is separate from a Claude subscription, which can't be used here.
 - **What is sent:** nothing until you press **Ask** or **Fix problems**. Then Anthropic gets your question, the compiler's messages, the lines around your cursor and around each problem, the setup lines of your main file, your last three questions and answers and, when they matter, your citation keys, labels or file names. The whole paper is sent only if you tick that box. **See exactly what is sent** shows the full text first.
