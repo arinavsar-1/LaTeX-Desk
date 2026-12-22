@@ -85,7 +85,7 @@ The button is at the top left of the window, in the same row as Recompile. You c
 
 It opens this window:
 
-<img src="https://raw.githubusercontent.com/arinavsar-1/LaTeX-Desk/main/docs/find-citation.png" width="600" alt="Find citation with a paper found and its BibTeX ready to add">
+<img src="https://raw.githubusercontent.com/arinavsar-1/LaTeX-Desk/main/docs/find-citation.png" width="600" alt="Find citation showing Discovery of a shell around Alpha Lyrae (Aumann et al. 1984), with its BibTeX ready to add">
 
 1. Click **Find citation**, type a title, author or year, and press Return. You can also paste a DOI, an arXiv link or BibTeX.
 2. Pick the paper, and choose the name you want to use in `\cite{}`.
