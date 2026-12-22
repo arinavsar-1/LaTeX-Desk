@@ -1,0 +1,19 @@
+name: Probe
+on:
+  push:
+    branches: [mac-app]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 5
+    steps:
+      - run: |
+          set +e
+          for d in 10.48550/arXiv.1801.02634 10.48550/arxiv.1801.02634 10.3847/1538-3881/aabc4f 10.5281/zenodo.4159731; do
+            echo "=== $d"; curl -sSL --max-time 40 -H 'Accept: application/x-bibtex' -w '\nHTTP %{http_code} %{time_total}s %{num_redirects} %{url_effective}\n' "https://doi.org/$d" | cut -c1-600; done
+          echo "=== verbose"; curl -sSIL --max-time 40 -H 'Accept: application/x-bibtex' https://doi.org/10.48550/arXiv.1801.02634 | grep -iE '^(HTTP|location|retry|server|content-type)'
+          for u in https://arxiv.org/bibtex/1801.02634 https://arxiv.org/bibtex/astro-ph/0112068 https://arxiv.org/bibtex/2999.99999; do echo "=== $u"; curl -sSL --max-time 40 -w '\nHTTP %{http_code} %{time_total}s\n' $u | cut -c1-800; done
+          echo "=== git overleaf"; printf '#!/bin/sh\necho made-up\n' > /tmp/ask; chmod +x /tmp/ask; GIT_ASKPASS=/tmp/ask GIT_TERMINAL_PROMPT=0 git -c credential.helper= ls-remote https://git@git.overleaf.com/000000000000000000000000
