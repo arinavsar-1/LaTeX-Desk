@@ -2,8 +2,6 @@
 name: Full check
 on:
   workflow_dispatch:
-  push:
-    branches: [mac-app]
 permissions:
   contents: read
 jobs:
@@ -24,7 +22,6 @@ jobs:
       - if: always()
         run: for f in shots/*.png; do sips -Z 1000 -s format jpeg -s formatOptions 45 "$f" --out /tmp/s.jpg >/dev/null; echo "SHOT $(basename "$f" .png) $(base64 -i /tmp/s.jpg | tr -d '\n')"; done
   mactex:
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[mactex]')
     runs-on: macos-latest
     timeout-minutes: 75
     continue-on-error: true

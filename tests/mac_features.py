@@ -123,7 +123,7 @@ def citations(p):
         ("10.1038/s41586-020-2649-2", "Array programming with NumPy", "Harris2020"),
         ("https://doi.org/10.3847/1538-3881/aabc4f", "Building an Open-science Project", "PriceWhelan2018"),
         ("https://arxiv.org/abs/1801.02634", "Astropy", ""),
-        ("arXiv:2207.14220v1", "Astropy", ""),
+        ("arXiv:2207.14220v1", "Catalog of spiral arm tangents", "Vallee2022"),
     ):
         p.editor("c.setCursor({line:5,ch:0})")
         p.command("Add a citation")
