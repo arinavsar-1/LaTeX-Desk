@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "latex-desk"
-version = "0.6.0"
+version = "0.8.0"
 description = "A local LaTeX editor for the Mac: edit, compile and see the PDF side by side"
 readme = "README.md"
 requires-python = ">=3.9"
