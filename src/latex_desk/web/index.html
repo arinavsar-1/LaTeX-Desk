@@ -159,6 +159,18 @@ main.noproj #projPane{display:none}
 .pj .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pj .meta{font-size:11px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #projEmpty{padding:12px;color:var(--mute);font-size:12px}
+#projHidden{display:block;width:calc(100% - 12px);margin:4px 6px 0;text-align:left;border:0;background:none;color:var(--mute);font-size:11.5px;padding:5px 8px;border-radius:6px}
+#projHidden:hover{background:var(--bg);color:var(--ink)}
+.cathead{display:flex;align-items:center;gap:6px;padding:5px 8px;margin:2px 6px 0;border-radius:6px;cursor:pointer;font-size:11px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.02em}
+.cathead:hover{background:var(--bg)}
+.cathead .tw{font-size:9px;width:10px}
+.cathead .cnm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:none;letter-spacing:0;font-size:12px}
+.cathead .cct{font-weight:600}
+.cathead.over,.catbody.over{background:var(--acc2);outline:1px dashed var(--acct);outline-offset:-2px;border-radius:6px}
+.catbody{min-height:2px}
+.catbody .pj{margin-left:6px;width:calc(100% - 12px)}
+.catnew{padding:4px 6px}
+.catnew input{width:100%;font-size:13px;padding:3px 7px;min-height:26px}
 .pjrename{font-size:13px;padding:2px 6px;min-height:24px;width:100%}
 #imgview{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:28px}
 #imgview[hidden]{display:none}
@@ -653,7 +665,7 @@ async function openProject(p, create) {
   try {
     const exists = await D.fs.exists(dir);
     if (!exists) {
-      if (!create) { setStatus('That project folder doesn’t exist any more. Pick another under Projects.'); return; }
+      if (!create) { setStatus('That project folder doesn’t exist any more. Pick another under Projects.'); scanProjects(); return; }
       await D.fs.mkdir(dir, {recursive: true});
     }
     if (create && !(await D.fs.exists(join(dir, 'main.tex')))) await D.fs.writeFile(join(dir, 'main.tex'), STARTER, 'utf8');
@@ -667,6 +679,7 @@ async function openProject(p, create) {
   $('path').value = p;
   const recent = load('ld.recent', []).filter(x => x !== p); recent.unshift(p); save('ld.recent', recent.slice(0, 8));
   save('ld.last', p);
+  if (hidden().includes(dir)) setHidden(dir, false);
   files = []; await walk(root, '', 0, files);
   mainFile = await findMain();
   renderFiles(); $('titlename').textContent = displayName({path: root, rel: root.split('/').pop()}) + ' · LaTeX Desk';
@@ -1729,6 +1742,10 @@ async function scanProjects() {
     const a = abs(p);
     if (!out.some(o => o.path === a) && !a.startsWith(base + '/') && await D.fs.exists(a)) out.push({path: a, rel: a.split('/').pop(), outside: true});
   }
+  // Projects the person removed stay out of the list (but the one that's open is always shown).
+  const hid = hidden();
+  hiddenNow = [];
+  for (let i = out.length - 1; i >= 0; i--) if (hid.includes(out[i].path) && out[i].path !== root) { hiddenNow.unshift(out[i]); out.splice(i, 1); }
   for (const o of out) {
     o.linked = await D.fs.readFile(join(o.path, '.git/config'), 'utf8').then(s => /git\.overleaf\.com/.test(s)).catch(() => false);
     o.mtime = await D.fs.stat(o.path).then(s => s.mtimeMs).catch(() => 0);
@@ -1750,6 +1767,97 @@ function ago(ms) {
 }
 // Names shown in LaTeX Desk only: the folder on disk and the Overleaf project keep their names.
 const aliases = () => load('ld.alias', {});
+let hiddenNow = [];
+const hidden = () => load('ld.hidden', []);
+// Folders are categories inside LaTeX Desk only. A paper's files, Overleaf link and history never move.
+const cats = () => load('ld.cats', {});
+const catList = () => [...new Set(Object.values(cats()))].sort((a, b) => a.localeCompare(b));
+const catOpen = () => load('ld.catopen', {});
+function setCat(path, name) {
+  const c = cats();
+  if (name) c[path] = name; else delete c[path];
+  save('ld.cats', c);
+  if (name) { const o = catOpen(); o[name] = true; save('ld.catopen', o); }
+  renderProjects();
+}
+function toggleCat(name) { const o = catOpen(); o[name] = o[name] === false; save('ld.catopen', o); renderProjects(); }
+function renameCat(oldName) {
+  catInput(oldName, v => {
+    if (!v || v === oldName) return;
+    const c = cats(); for (const p in c) if (c[p] === oldName) c[p] = v; save('ld.cats', c);
+    const o = catOpen(); if (oldName in o) { o[v] = o[oldName]; delete o[oldName]; save('ld.catopen', o); }
+    renderProjects(); setStatus('Renamed the folder to “' + v + '”.');
+  });
+}
+function deleteCat(name) {
+  const c = cats(), n = Object.values(c).filter(x => x === name).length;
+  for (const p in c) if (c[p] === name) delete c[p];
+  save('ld.cats', c);
+  renderProjects();
+  setStatus('Removed the folder “' + name + '”. ' + (n ? (n === 1 ? 'Its paper is' : 'Its ' + n + ' papers are') + ' back in the main list.' : 'It was empty.'));
+}
+// A small inline box in the Projects list to type a folder name.
+function catInput(initial, cb) {
+  const box = $('projList');
+  if (box.querySelector('.catnew')) return;
+  const wrap = document.createElement('div'); wrap.className = 'catnew';
+  const inp = document.createElement('input'); inp.type = 'text'; inp.value = initial || ''; inp.maxLength = 40; inp.placeholder = 'Folder name'; inp.setAttribute('aria-label', 'Folder name');
+  wrap.append(inp); box.prepend(wrap); inp.focus(); inp.select();
+  let done = false;
+  const finish = ok => { if (done) return; done = true; const v = inp.value.trim().slice(0, 40); wrap.remove(); if (ok) cb(v); else renderProjects(); };
+  inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') finish(true); if (e.key === 'Escape') finish(false); };
+  inp.onblur = () => finish(true);
+}
+function moveToMenu(p) {
+  const cur = cats()[p.path];
+  return [
+    ...catList().map(n => ({label: (n === cur ? '✓ ' : '') + n, click: () => setCat(p.path, n === cur ? '' : n)})),
+    ...(catList().length ? [{type: 'separator'}] : []),
+    {label: 'New folder…', click: () => catInput('', v => v && setCat(p.path, v))},
+    ...(cur ? [{label: 'Take out of “' + cur + '”', click: () => setCat(p.path, '')}] : [])
+  ];
+}
+function setHidden(path, on) {
+  const h = new Set(hidden());
+  on ? h.add(path) : h.delete(path);
+  save('ld.hidden', [...h]);
+}
+// Is a linked project out of step with Overleaf? Checked offline, so a removed paper isn't trashed with unsent edits.
+async function unsyncedWith(path) {
+  const r = await sh(`cd ${q(path)} && git status --porcelain 2>/dev/null | head -1; echo __OL__; OB=$(git for-each-ref --format='%(refname:short)' refs/remotes/overleaf 2>/dev/null | head -1); [ -n "$OB" ] && git rev-list --count "$OB"..HEAD 2>/dev/null`, {timeout: 15000});
+  const [dirty, ahead] = (r.stdout || '').split('__OL__');
+  return (dirty || '').trim().length > 0 || +((ahead || '').trim()) > 0;
+}
+function removeProject(p) {
+  setHidden(p.path, true);
+  scanProjects();
+  setStatus('Removed “' + displayName(p) + '” from the list. The folder is kept' + (p.linked ? ', and nothing was changed on Overleaf' : '') + '. Add it back from “removed” at the foot of the list.');
+}
+async function trashProject(p) {
+  if ($('app').classList.contains('noside')) toggleSide();
+  const warn = p.linked && await unsyncedWith(p.path);
+  const bar = $('replacebar'); bar.textContent = '';
+  const t = document.createElement('span');
+  t.textContent = 'Move the folder “' + base(p.path) + '” and everything in it to the Trash?' +
+    (p.linked ? ' This never changes the project on Overleaf.' : '') +
+    (warn ? ' Some changes here haven’t been sent to Overleaf yet — they would be lost.' : '');
+  const row = document.createElement('div');
+  const yes = document.createElement('button'); yes.textContent = warn ? 'Trash it anyway' : 'Move to Trash';
+  const no = document.createElement('button'); no.textContent = 'Cancel';
+  yes.onclick = async () => {
+    bar.hidden = true;
+    try {
+      await D.shell.trashItem(p.path);
+      setHidden(p.path, false);
+      const rec = load('ld.recent', []).filter(x => abs(x) !== p.path); save('ld.recent', rec);
+      if (p.path === root) { root = ''; current = null; files = []; renderFiles(); renderTabs(); $('titlename').textContent = 'LaTeX Desk'; pdfDoc = null; $('viewer').textContent = ''; const em = document.createElement('div'); em.id = 'empty'; em.textContent = 'Open a project to see the PDF here.'; $('viewer').append(em); loading = true; cm.swapDoc(CodeMirror.Doc('', 'stex')); loading = false; }
+      await scanProjects();
+      setStatus('Moved “' + base(p.path) + '” to the Trash. You can get it back from the macOS Trash.');
+    } catch (e) { setStatus('Couldn’t move it to the Trash: ' + e.message); }
+  };
+  no.onclick = () => { bar.hidden = true; };
+  row.append(yes, no); bar.append(t, row); bar.hidden = false; yes.focus();
+}
 const displayName = p => aliases()[p.path] || projName(p.rel);
 function setAlias(path, name) {
   const a = aliases();
@@ -1777,31 +1885,81 @@ function renameProject(p, row) {
   inp.onclick = e => e.stopPropagation();
   inp.onblur = () => finish(true);
 }
+const DROP_CAT = 'text/x-ldesk-proj';
+function projRow(p) {
+  const b = document.createElement('button');
+  b.className = 'pj' + (p.path === root ? ' on' : '');
+  const ic = document.createElement('span'); ic.className = 'ic'; ic.textContent = p.path === root ? '▣' : '▢';
+  const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = displayName(p);
+  const meta = document.createElement('span'); meta.className = 'meta';
+  meta.textContent = [p.linked ? 'Overleaf' : '', p.outside ? tilde(p.path) : '', ago(p.mtime)].filter(Boolean).join(' · ');
+  b.append(ic, nm, meta);
+  b.title = tilde(p.path) + '\nClick to switch. Double-click to rename. Drag onto a folder. Right-click for more.';
+  b.draggable = true;
+  b.ondragstart = e => { e.dataTransfer.setData(DROP_CAT, p.path); e.dataTransfer.effectAllowed = 'move'; };
+  b.onclick = () => { if (b.querySelector('input')) return; if (p.path !== root) openProject(tilde(p.path), false); };
+  b.ondblclick = e => { e.preventDefault(); renameProject(p, b); };
+  b.oncontextmenu = e => {
+    e.preventDefault();
+    D.Menu.popup([
+      {label: 'Open', click: () => openProject(tilde(p.path), false)},
+      {label: 'Rename in LaTeX Desk…', click: () => renameProject(p, b)},
+      ...(aliases()[p.path] ? [{label: 'Use folder name again', click: () => setAlias(p.path, '')}] : []),
+      {label: 'Show in Finder', click: () => D.shell.showItemInFolder(p.path).catch(() => {})},
+      {type: 'separator'},
+      {label: 'Move to folder', submenu: moveToMenu(p)},
+      {type: 'separator'},
+      {label: 'Remove from LaTeX Desk', click: () => removeProject(p)},
+      {label: 'Move folder to Trash…', click: () => trashProject(p)}
+    ]).catch(() => {});
+  };
+  return b;
+}
+function catDrop(el, name) {
+  el.ondragover = e => { if (e.dataTransfer.types.includes(DROP_CAT)) { e.preventDefault(); el.classList.add('over'); } };
+  el.ondragleave = () => el.classList.remove('over');
+  el.ondrop = e => { e.preventDefault(); el.classList.remove('over'); const path = e.dataTransfer.getData(DROP_CAT); if (path) setCat(path, name); };
+}
 function renderProjects() {
   const box = $('projList');
   if (!projects.length) return;
   box.textContent = '';
-  for (const p of projects) {
-    const b = document.createElement('button');
-    b.className = 'pj' + (p.path === root ? ' on' : '');
-    const ic = document.createElement('span'); ic.className = 'ic'; ic.textContent = p.path === root ? '▣' : '▢';
-    const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = displayName(p);
-    const meta = document.createElement('span'); meta.className = 'meta';
-    meta.textContent = [p.linked ? 'Overleaf' : '', p.outside ? tilde(p.path) : '', ago(p.mtime)].filter(Boolean).join(' · ');
-    b.append(ic, nm, meta);
-    b.title = tilde(p.path) + '\nClick to switch. Double-click to rename. Right-click for more.';
-    b.onclick = () => { if (b.querySelector('input')) return; if (p.path !== root) openProject(tilde(p.path), false); };
-    b.ondblclick = e => { e.preventDefault(); renameProject(p, b); };
-    b.oncontextmenu = e => {
-      e.preventDefault();
-      D.Menu.popup([
-        {label: 'Open', click: () => openProject(tilde(p.path), false)},
-        {label: 'Rename in LaTeX Desk…', click: () => renameProject(p, b)},
-        ...(aliases()[p.path] ? [{label: 'Use folder name again', click: () => setAlias(p.path, '')}] : []),
-        {label: 'Show in Finder', click: () => D.shell.showItemInFolder(p.path).catch(() => {})}
-      ]).catch(() => {});
-    };
-    box.append(b);
+  const c = cats(), open = catOpen();
+  const loose = projects.filter(p => !c[p.path] || !catList().includes(c[p.path]));
+  // Uncategorised papers at the top; dropping one here takes it out of any folder.
+  const top = document.createElement('div'); top.className = 'catbody'; catDrop(top, '');
+  loose.forEach(p => top.append(projRow(p)));
+  box.append(top);
+  for (const name of catList()) {
+    const inside = projects.filter(p => c[p.path] === name);
+    const hasOpen = inside.some(p => p.path === root);
+    const isOpen = open[name] !== false || hasOpen;
+    const h = document.createElement('div'); h.className = 'cathead' + (isOpen ? ' open' : '');
+    const tw = document.createElement('span'); tw.className = 'tw'; tw.textContent = isOpen ? '▾' : '▸';
+    const nm = document.createElement('span'); nm.className = 'cnm'; nm.textContent = name;
+    const ct = document.createElement('span'); ct.className = 'cct'; ct.textContent = inside.length;
+    h.append(tw, nm, ct);
+    h.onclick = () => toggleCat(name);
+    h.oncontextmenu = e => { e.preventDefault(); D.Menu.popup([
+      {label: 'Rename folder…', click: () => renameCat(name)},
+      {label: 'Delete folder (keep papers)', click: () => deleteCat(name)}
+    ]).catch(() => {}); };
+    catDrop(h, name);
+    box.append(h);
+    if (isOpen) { const body = document.createElement('div'); body.className = 'catbody'; inside.forEach(p => body.append(projRow(p))); box.append(body); }
+  }
+  const hn = hiddenNow.filter(p => !projects.some(x => x.path === p.path));
+  if (hn.length) {
+    const f = document.createElement('button');
+    f.id = 'projHidden';
+    f.textContent = hn.length + ' removed';
+    f.title = 'Projects you removed from the list. Click to add one back.';
+    f.onclick = () => D.Menu.popup([
+      {label: 'Add back to the list', enabled: false},
+      ...hn.map(p => ({label: displayName(p), click: () => { setHidden(p.path, false); scanProjects(); setStatus('Added “' + displayName(p) + '” back to the list.'); } })),
+      ...(hn.length > 1 ? [{type: 'separator'}, {label: 'Add all back', click: () => { hn.forEach(p => setHidden(p.path, false)); scanProjects(); } }] : [])
+    ]).catch(() => {});
+    box.append(f);
   }
 }
 $('projRefresh').onclick = () => scanProjects();
