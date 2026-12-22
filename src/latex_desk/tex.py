@@ -38,7 +38,8 @@ def require_tex():
     brew = shutil.which("brew", path=_PATH + os.pathsep + os.environ.get("PATH", ""))
     if brew:
         if _yes("Install it now with Homebrew? Your Mac will ask for your password."):
-            subprocess.run([brew, "install", "--cask", "mactex-no-gui"])
+            # Newer Homebrew may ask the same question again.
+            subprocess.run([brew, "install", "--cask", "mactex-no-gui"], env={**os.environ, "HOMEBREW_NO_ASK": "1"})
             if find_tex():
                 return True
             print("MacTeX wasn't installed.")

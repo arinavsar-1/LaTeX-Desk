@@ -70,6 +70,7 @@ label.chk{display:flex;align-items:center;gap:5px;font-size:13px;color:var(--mut
   <button id="sidebtn" aria-label="Show or hide files and outline"><svg width="16" height="14" viewBox="0 0 16 14" fill="none" stroke="currentColor" stroke-width="1.4"><rect x=".7" y=".7" width="14.6" height="12.6" rx="2.4"/><path d="M5.6 1v12"/></svg></button>
   <button class="go" id="compile">Recompile</button>
   <button id="askbtn" title="Ask about your paper, or fix its problems">Ask Claude</button>
+  <button id="findcite" title="Search SciX for a paper and add it to your .bib file">Find citation</button>
   <button id="palbtn"><span>Go to file, section or command</span><kbd id="palkey"></kbd></button>
   <span id="olgroup"><button id="olsyncbtn">Overleaf</button><button id="olst" title="Overleaf details" hidden></button></span>
   <button id="morebtn" data-pop aria-label="More" title="History, check, export, Overleaf, settings">•••</button>
@@ -103,7 +104,7 @@ main[data-view=editor]{grid-template-columns:var(--sw,210px) minmax(0,1fr) 0 0 v
 main[data-view=pdf]{grid-template-columns:var(--sw,210px) 0 0 minmax(0,1fr) var(--pw,200px)}
 main[data-view=editor] #pdfPane,main[data-view=editor] #split,main[data-view=pdf] #editorPane,main[data-view=pdf] #split{visibility:hidden}
 kbd{font:12px/1 -apple-system,system-ui,sans-serif;color:var(--mute);margin-left:auto}
-#palbtn{flex:0 1 380px;margin:0 auto;display:flex;align-items:center;gap:8px;color:var(--mute);background:var(--bg);text-align:left;font-size:13px;white-space:nowrap;overflow:hidden}
+#palbtn{flex:1 1 120px;max-width:380px;margin:0 auto;display:flex;align-items:center;gap:8px;color:var(--mute);background:var(--bg);text-align:left;font-size:13px;white-space:nowrap;overflow:hidden}
 #sidebtn{display:grid;place-items:center;padding:5px 9px}
 footer{display:flex;gap:16px;align-items:center;padding:4px 12px;border-top:1px solid var(--line);background:var(--panel);font-size:12px;color:var(--mute);white-space:nowrap}
 #status{flex:1;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
@@ -147,6 +148,11 @@ footer{display:flex;gap:16px;align-items:center;padding:4px 12px;border-top:1px 
 .cfix .cd{border-top:1px solid var(--line);padding:6px 0;font:12.5px/1.55 ui-monospace,Menlo,monospace}.cfix .no{color:var(--warn);padding:0 12px 8px}
 #cstat{color:var(--mute);flex:1}#askbtn{display:none}body.claude #askbtn{display:inline-block}#cwarn{padding:9px 14px;font-size:12.5px;border-bottom:1px solid var(--line);background:light-dark(#fff3c4,#4a3f12)}
 .cfix .out{color:var(--err);font-weight:600}#ckey[hidden]{display:none!important}#cclear,#cforget{border:0;background:none;padding:0;min-height:0;color:var(--mute);text-decoration:underline;font-size:12.5px}
+#scixtok{display:grid;gap:8px}#scixtok[hidden],#cres2[hidden]{display:none}#scixtok p{margin:0}#scixtok input{flex:1;min-width:0;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:7px 8px}#scixtok a{color:var(--acc)}#citebox .row button:disabled{opacity:.45}
+#cres2{border:1px solid var(--line);border-radius:8px;overflow:auto;max-height:34vh}#cres2 button{display:block;width:100%;text-align:left;border:0;border-radius:0;background:none;padding:8px 12px;font:inherit;white-space:normal;height:auto}
+#cres2 button+button{border-top:1px solid var(--line)}#cres2 button:hover,#cres2 button:focus-visible{background:var(--bg)}#cres2 button.on{background:var(--acc2)}#cres2 b{display:block;font-weight:600}#cres2 span{color:var(--mute);font-size:12.5px}#cres2 i{font-style:normal;font-size:12px;color:var(--ok,var(--mute))}
+#citename{display:flex;gap:8px;align-items:center}#citename[hidden]{display:none}#citekey{flex:1;min-width:0;font:12.5px ui-monospace,Menlo,monospace;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:7px 8px}
+#scixforget{border:0;background:none;padding:0;min-height:0;margin-left:auto;color:var(--mute);text-decoration:underline;font-size:12.5px}
 #keys{padding:8px 16px 14px;overflow:auto}.kr{display:flex;padding:5px 0;font-size:13px}.kr kbd{color:var(--ink)}
 #outHead{border-top:1px solid var(--line)}
 #outline{flex:0 1 auto;max-height:45%;overflow:auto;padding:0 6px 8px}
@@ -431,10 +437,13 @@ li.CodeMirror-hint-active{background:var(--acc2);color:var(--acct)}
   <div id="hbody"><div id="hleft"><div id="hlist"></div><form id="hnamef"><input type="text" id="hname" maxlength="80" placeholder="Name this version" aria-label="Name this version"><button type="submit">Save</button></form></div>
   <div id="hright"><div class="bar"><select id="hfile" aria-label="File"></select><span style="flex:1"></span><button id="hpdf" title="A PDF with every change since this version marked">Marked-up PDF</button><button id="hrestore">Restore this file</button><button id="hrestoreall">Restore all</button></div><div id="hdiff"></div></div></div>
 </div></div>
-<div id="citebox" class="modal" hidden role="dialog" aria-label="Add a citation"><div class="box">
-  <div class="bar"><h3>Add a citation</h3><button class="x2" data-close="citebox" aria-label="Close">×</button></div>
-  <div class="in"><textarea id="cin" rows="2" spellcheck="false" placeholder="Paste a DOI, arXiv link or BibTeX" aria-label="DOI, arXiv link or BibTeX"></textarea><span id="cmsg" role="status"></span><pre id="cprev" hidden></pre>
-  <div class="row"><button class="go" id="cadd">Add and cite</button><button id="caddonly">Add only</button><span>to</span><select id="cbib" aria-label="Bibliography file"></select></div></div>
+<div id="citebox" class="modal" hidden role="dialog" aria-label="Find a citation"><div class="box">
+  <div class="bar"><h3>Find a citation</h3><button class="x2" data-close="citebox" aria-label="Close">×</button></div>
+  <div class="in"><textarea id="cin" rows="2" spellcheck="false" placeholder="Search SciX by title, author or year, or paste a DOI, arXiv link or BibTeX" aria-label="Search SciX, or paste a DOI, arXiv link or BibTeX"></textarea><span id="cmsg" role="status"></span>
+  <div id="scixtok" hidden><p>Searching needs a free SciX token of your own. <a href="https://scixplorer.org/user/settings/token" target="_blank" rel="noopener">Get one from SciX</a> (sign in first), then paste it here. It is kept in your Mac’s Keychain.</p>
+  <div class="row"><input type="password" id="scixin" autocomplete="off" spellcheck="false" aria-label="SciX token"><button class="go" id="scixsave">Save and search</button></div></div>
+  <div id="cres2" hidden aria-label="Papers found"></div><label id="citename" hidden>Name to cite it by<input type="text" id="citekey" maxlength="80" autocomplete="off" autocapitalize="off" spellcheck="false"></label><pre id="cprev" hidden></pre>
+  <div class="row"><button class="go" id="cadd">Add and cite</button><button id="caddonly">Add only</button><span>to</span><select id="cbib" aria-label="Bibliography file"></select><button id="scixforget" hidden>Forget SciX token</button></div></div>
 </div></div>
 <div id="rvbox" class="modal" hidden role="dialog" aria-label="Comment or suggest a change"><div class="box">
   <div class="bar"><h3 id="rvtitle"></h3><button class="x2" data-close="rvbox" aria-label="Close">×</button></div>
@@ -2149,7 +2158,7 @@ const COMMANDS = [
   {id: 'compile', label: 'Recompile', key: 'Mod+Enter', run: () => compile()},
   {id: 'forward', label: 'Show this line in the PDF', key: 'Mod+J', run: () => forwardSync()},
   {id: 'nexterr', label: 'Go to next error', key: 'F8', run: () => nextError()},
-  {id: 'cite', label: 'Add a citation from a DOI, arXiv ID or BibTeX', key: 'Mod+Shift+C', run: () => openCite()},
+  {id: 'cite', label: 'Find a citation: search SciX, or use a DOI, arXiv ID or BibTeX', key: 'Mod+Shift+C', run: () => openCite()},
   {id: 'review', label: 'Comment or suggest a change', key: 'Mod+Alt+M', run: () => openReview()},
   {id: 'reviews', label: 'Show comments and suggestions', run: () => showReview()},
   {id: 'bold', label: 'Bold', key: 'Mod+B', run: () => wrapSel('\\textbf{', '}')},
@@ -2480,7 +2489,7 @@ const INSERTS = [
   ['Section', '\\section{|}\n'],
   ['List', '\\begin{itemize}\n  \\item |\n\\end{itemize}\n']
 ];
-{ const b = el('button', 'mi', 'Citation from DOI or arXiv…'); b.append(el('kbd', '', keyLabel('Mod+Shift+C'))); b.onclick = () => { closePops(); openCite(); }; $('inslist').append(b); }
+{ const b = el('button', 'mi', 'Citation…'); b.append(el('kbd', '', keyLabel('Mod+Shift+C'))); b.onclick = () => { closePops(); openCite(); }; $('inslist').append(b); }
 INSERTS.forEach(([n, t]) => { const b = el('button', 'mi', n); b.onclick = () => { closePops(); insertBlock(t); }; $('inslist').append(b); });
 
 // Paste or drop a picture into the editor: it is saved in figures/ and a figure is inserted.
@@ -2905,7 +2914,7 @@ $('diffback').onclick = async () => { showingDiff = false; $('diffnote').hidden 
 let citeFound = '';
 function openCite() {
   if (!root) { setStatus('Open a project first.'); return; }
-  $('citebox').hidden = false; $('cin').value = ''; $('cprev').hidden = true; $('cmsg').textContent = ''; $('cadd').disabled = $('caddonly').disabled = true; citeFound = '';
+  $('citebox').hidden = false; $('cin').value = ''; $('cprev').hidden = true; $('cmsg').textContent = ''; $('cadd').disabled = $('caddonly').disabled = true; citeFound = ''; scixReset();
   const s = $('cbib'), used = index.texts ? Object.values(index.texts).map(t => (t.match(/\\(?:bibliography|addbibresource)\{([^},]+)/) || [])[1]).filter(Boolean).map(x => x.replace(/\.bib$/, '') + '.bib') : [];
   s.textContent = '';
   const bibs = files.filter(f => /\.bib$/i.test(f));
@@ -2922,14 +2931,120 @@ function readCiteInput(t) {
   const d = t.match(/10\.\d{4,9}\/[^\s"<>{}]+/);
   return d ? {doi: d[0].replace(/[.,;)]+$/, '')} : null;
 }
+// The same paper has the same DOI or arXiv number. A matching title alone isn't enough: talks and papers often share one.
+const arxivOf = c => ((c.eprint || (/^10\.48550\/arxiv\./i.test(c.doi || '') ? c.doi.slice(15) : '')).match(/(?:\d{4}\.\d{4,5}|[a-z-]+(?:\.[a-z]{2})?\/\d{7})/i) || [''])[0].toLowerCase();
+const samePaper = (a, b) => !!(a.doi && b.doi && a.doi.toLowerCase() === b.doi.toLowerCase()) || !!(arxivOf(a) && arxivOf(a) === arxivOf(b));
+const plainTitle = t => (t || '').toLowerCase().replace(/\\[a-z]+/g, '').replace(/[^\p{L}\p{N}]/gu, '');
+
+// SciX writes journals as AASTeX commands such as \apj. A paper whose class doesn't define one can't compile, so it gets the abbreviation AASTeX would print.
+const JOURNALS = {aas: 'AAS Meeting Abstracts', aj: 'AJ', actaa: 'AcA', araa: 'ARA\\&A', apj: 'ApJ', apjl: 'ApJL', apjs: 'ApJS', ao: 'ApOpt', apss: 'Ap\\&SS', aap: 'A\\&A', aapr: 'A\\&A~Rv', aaps: 'A\\&AS',
+  aplett: 'Astrophys.~Lett.', apspr: 'Astrophys.~Space~Phys.~Res.', azh: 'AZh', baas: 'BAAS', bain: 'BAN', caa: 'ChA\\&A', cjaa: 'ChJA\\&A', dps: 'AAS/DPS Meeting Abstracts', fcp: 'FCPh', gca: 'GeoCoA', grl: 'Geophys.~Res.~Lett.',
+  iaucirc: 'IAUC', icarus: 'Icarus', jaavso: 'JAAVSO', jcap: 'JCAP', jcp: 'JChPh', jgr: 'J.~Geophys.~Res.', jqsrt: 'JQSRT', jrasc: 'JRASC', maps: 'M\\&PS', memras: 'MmRAS', memsai: 'MmSAI', mnras: 'MNRAS', na: 'NewA', nar: 'NewAR',
+  nat: 'Nature', nphysa: 'NuPhA', pasa: 'PASA', pasp: 'PASP', pasj: 'PASJ', physrep: 'PhR', physscr: 'PhyS', planss: 'Planet.~Space~Sci.', pra: 'PhRvA', prb: 'PhRvB', prc: 'PhRvC', prd: 'PhRvD', pre: 'PhRvE', prl: 'PhRvL',
+  procspie: 'Proc.~SPIE', psj: 'PSJ', qjras: 'QJRAS', rmxaa: 'RMxAA', skytel: 'S\\&T', solphys: 'SoPh', sovast: 'Soviet~Ast.', ssr: 'SSRv', zap: 'ZA'};
+const JFIELD = /(\b(?:journal|journaltitle|booktitle|series)\s*=\s*[{"]\s*\{?\s*)\\([a-z]+)(?=\s*[}"])/gi;
+async function fitJournals(bib, pub) {
+  const used = [...new Set([...bib.matchAll(JFIELD)].map(m => m[2]))];
+  if (!used.length) return {bib};
+  const own = Object.entries(index.texts || {}).filter(([f, t]) => f === mainFile || !/\\documentclass/.test(t)).map(x => stripComments(x[1])).join('\n');
+  const uses = [...own.matchAll(/\\(documentclass|usepackage|RequirePackage)\s*(?:\[[^\]]*\])?\s*\{([^}]+)\}/g)].flatMap(m => m[2].split(',').map(n => n.trim() + (m[1] === 'documentclass' ? '.cls' : '.sty'))).filter(n => /^[\w.-]+$/.test(n));
+  const r = uses.length ? await sh(`${TEX_PATH}; cd ${q(root)} && kpsewhich ${uses.map(q).join(' ')} | while IFS= read -r f; do grep -hE 'command|def|let' "$f"; done`, {timeout: 20000}) : {};
+  const defs = own + '\n' + (r.stdout || '');
+  const has = n => new RegExp('\\\\(?:(?:new|renew|provide)command\\*?|DeclareRobustCommand\\*?|def|let)\\s*\\{?\\s*\\\\' + n + '(?![a-zA-Z])').test(defs);
+  let unknown = '';
+  bib = bib.replace(JFIELD, (m, a, n) => {
+    if (has(n)) return m;
+    const name = Object.hasOwn(JOURNALS, n) ? JOURNALS[n] : pub.replace(/\\?([&%#_$])/g, '\\$1');
+    if (!name) unknown = '\\' + n;
+    return name ? a + name : m;
+  });
+  return {bib, unknown};
+}
+
+// ---------- SciX paper search ----------
+// Each person uses their own token. The shell reads it from the Keychain and gives it to curl on standard input, so it never reaches this page or a command line.
+const SCIX_HOST = 'api.adsabs.harvard.edu', SCIX_KEY = `protocol=https\nhost=${SCIX_HOST}\nusername=scix\n`;
+let scixRun = 0;
+function scixReset() { scixRun++; $('citename').hidden = true; $('scixtok').hidden = $('cres2').hidden = $('scixforget').hidden = true; $('cres2').textContent = ''; $('scixin').value = ''; }
+async function scixCall(path, body) {
+  const r = await sh(`${TEX_PATH}; T="$(git credential-osxkeychain get | sed -n 's/^password=//p')"; [ -n "$T" ] || { echo; echo NOTOKEN; exit 0; }; ` +
+    `printf 'header = "Authorization: Bearer %s"\\n' "$T" | curl -sS -K - --max-time 30 -w '\\n%{http_code}' ` + (body ? `-H 'Content-Type: application/json' --data-raw ${q(JSON.stringify(body))} ` : '') + q(`https://${SCIX_HOST}/v1/${path}`), {input: SCIX_KEY + '\n', timeout: 45000});
+  const out = (r.stdout || '').trimEnd(), cut = out.lastIndexOf('\n'), code = out.slice(cut + 1).trim();
+  if (code === 'NOTOKEN') return {token: true, why: ''};
+  if (code === '401' || code === '403') return {token: true, why: 'SciX refused your token. Copy it again, or make a new one.'};
+  if (code === '429') return {why: 'You’ve reached your SciX limit for today. It resets at midnight UTC.'};
+  if (code === '400') return {why: 'SciX couldn’t read that search. Check quotes and brackets, or use plain words.'};
+  if (r.code !== 0 || code === '000' || !code) return {why: 'Couldn’t reach SciX. Check your connection.'};
+  if (code !== '200') return {why: 'SciX had a problem (error ' + code + '). Try again in a minute.'};
+  const text = out.slice(0, cut);
+  try { return {data: JSON.parse(text)}; } catch { return {data: text}; }
+}
+function scixTrouble(r) {
+  $('cmsg').textContent = r.why;
+  if (r.token) { $('scixtok').hidden = false; $('cres2').hidden = $('scixforget').hidden = true; $('scixin').focus(); }
+}
+const scixText = t => (t || '').replace(/<\/?[a-z][^<>]*>/gi, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+async function scixSearch() {
+  scixReset();
+  const run = scixRun, box = $('cres2');
+  $('cadd').disabled = $('caddonly').disabled = true; $('cprev').hidden = true; citeFound = '';
+  $('cmsg').textContent = 'Searching SciX…';
+  const query = $('cin').value.trim().replace(/\s+/g, ' ').replace(/[“”]/g, '"').replace(/[‘’]/g, "'").slice(0, 1000);
+  const r = await scixCall('search/query?q=' + encodeURIComponent(query) + '&fl=bibcode,title,author,year,pub,doi,identifier&rows=20&sort=' + encodeURIComponent('score desc'));
+  if (run !== scixRun) return;
+  if (!r.data) { scixTrouble(r); return; }
+  $('scixforget').hidden = false;
+  const docs = r.data.response?.docs, total = r.data.response?.numFound || 0;
+  if (!docs) { $('cmsg').textContent = 'SciX sent an answer this app can’t read. Try again in a minute.'; return; }
+  if (!docs.length) { $('cmsg').textContent = 'No papers found. Try fewer words, or a search like author:"^Smith" year:2020'; return; }
+  $('cmsg').textContent = total > docs.length ? 'Pick your paper. These are the best ' + docs.length + ' of ' + total.toLocaleString() + ', so add words to narrow it down.' : 'Pick your paper.';
+  for (const d of docs) {
+    const b = el('button', ''), who = (d.author || []).map(scixText), ids = d.identifier || [];
+    const old = index.cites.find(c => [...(d.doi || []), ''].some(doi => samePaper(c, {doi, eprint: ids.find(i => /^arxiv:/i.test(i)) || ''})));
+    b.append(el('b', '', scixText((d.title || [])[0]) || d.bibcode));
+    b.append(el('span', '', [who.slice(0, 3).join('; ') + (who.length > 3 ? ' and ' + (who.length - 3) + ' more' : ''), d.year, scixText(d.pub)].filter(Boolean).join(' · ')));
+    if (old) b.append(el('i', '', ' · In your bibliography as ' + old.key));
+    b.onclick = () => scixPick(d, b);
+    box.append(b);
+  }
+  box.hidden = false; box.scrollTop = 0;
+}
+async function scixPick(d, b) {
+  const run = ++scixRun, live = () => run === scixRun;
+  [...$('cres2').children].forEach(x => x.classList.toggle('on', x === b));
+  $('cadd').disabled = $('caddonly').disabled = $('cprev').hidden = $('citename').hidden = true; citeFound = '';
+  $('cmsg').textContent = 'Getting the BibTeX…';
+  const r = await scixCall('export/bibtex', {bibcode: [d.bibcode]});
+  if (!live()) return;
+  if (!r.data) { scixTrouble(r); return; }
+  const bib = String(typeof r.data === 'string' ? r.data : r.data.export || '').trim();
+  if (!/@\w+\s*\{/.test(bib)) { $('cmsg').textContent = 'SciX has no BibTeX for that paper.'; return; }
+  await showCite(bib, false, scixText(d.pub), live);
+  if (live() && !$('citename').hidden) { $('citekey').focus(); $('citekey').select(); }
+}
+$('scixsave').onclick = async () => {
+  const tok = $('scixin').value.trim();
+  if (!/^[\w.~+\/=-]+$/.test(tok)) { $('cmsg').textContent = 'That doesn’t look like a SciX token. Copy it again.'; return; }
+  const r = await sh(`${TEX_PATH}; git credential-osxkeychain store`, {input: SCIX_KEY + `password=${tok}\n\n`, timeout: 15000});
+  $('scixin').value = '';
+  if (r.code !== 0) { $('cmsg').textContent = /xcrun|developer tools/i.test(r.out) ? 'Git isn’t set up. Run “xcode-select --install” in Terminal.' : 'Couldn’t save the token to your Keychain.'; return; }
+  scixSearch();
+};
+$('scixin').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('scixsave').click(); } };
+$('scixforget').onclick = async () => {
+  await sh(`${TEX_PATH}; git credential-osxkeychain erase`, {input: SCIX_KEY + '\n', timeout: 15000});
+  scixReset(); $('cprev').hidden = true; $('cadd').disabled = $('caddonly').disabled = true; citeFound = '';
+  $('cmsg').textContent = 'SciX token removed from your Keychain.';
+};
+
 async function lookupCite() {
   const got = readCiteInput($('cin').value);
-  $('cadd').disabled = $('caddonly').disabled = true; $('cprev').hidden = true; citeFound = '';
-  if (!got) { $('cmsg').textContent = $('cin').value.trim() ? 'Paste a DOI, an arXiv ID or link, or a BibTeX entry.' : ''; return; }
+  $('cadd').disabled = $('caddonly').disabled = true; $('cprev').hidden = true; citeFound = ''; scixReset();
+  if (!got) { $('cmsg').textContent = $('cin').value.trim() ? 'Press Return to search SciX.' : ''; return; }
   let bib = got.bib;
+  const asked = $('cin').value;
   if (!bib) {
     $('cmsg').textContent = 'Looking up ' + got.doi + '…';
-    const asked = $('cin').value;
     const r = await sh(`curl -sSLf --max-time 25 -H 'Accept: application/x-bibtex' ${q('https://doi.org/' + encodeURI(got.doi))}` + (got.arxiv ? ` || curl -sSLf --max-time 25 ${q('https://arxiv.org/bibtex/' + got.arxiv)}` : ''), {timeout: 60000});
     if (asked !== $('cin').value) return;
     bib = (r.stdout || '').trim();
@@ -2938,25 +3053,51 @@ async function lookupCite() {
       .replace(/(\bauthor\s*=\s*\{)\s*and\s+/i, '$1').replace(/(\bdoi\s*=\s*\{)https?:\/\/(?:dx\.)?doi\.org\//i, '$1');
     bib = bib.replace(/,\s*(\w+)\s*=\s*(?=[{"\d])/g, ',\n  $1 = ').replace(/\s*\}\s*$/, '\n}');
   }
+  await showCite(bib, !!got.bib, '', () => asked === $('cin').value);
+}
+async function showCite(bib, typed, pub, current) {
+  const j = await fitJournals(bib, pub);
+  if (!current()) return;
+  bib = j.bib;
   const e = parseBib(bib, '');
   if (!e.length) { $('cmsg').textContent = 'That BibTeX entry looks incomplete.'; return; }
-  if (!got.bib) { // give looked-up entries a readable key
+  if (!typed) { // give looked-up entries a readable key
     const k = ((e[0].who.split(/ et al| & /)[0] || 'ref').normalize('NFD').replace(/[^\w]/g, '') + (e[0].year || ''));
-    let key = k, n = 98; while (index.cites.some(c => c.key === key && (c.doi || '').toLowerCase() !== e[0].doi.toLowerCase())) key = k + String.fromCharCode(n++);
+    let key = k, n = 98; while (index.cites.some(c => c.key.toLowerCase() === key.toLowerCase() && !samePaper(c, e[0]))) key = k + String.fromCharCode(n++);
     bib = bib.replace(/(@\w+\s*\{)\s*[^,]*/, (m, a) => a + key);
   }
   citeFound = bib;
   $('cprev').textContent = bib; $('cprev').hidden = false;
-  const again = parseBib(bib, '').filter(x => index.cites.some(c => c.key === x.key || (x.doi && c.doi && c.doi.toLowerCase() === x.doi.toLowerCase())));
-  $('cmsg').textContent = again.length ? 'Already in your bibliography. “Add and cite” will just cite it.' : 'Check the details, then add it.';
+  const now = parseBib(bib, ''), again = now.map(x => index.cites.find(c => c.key === x.key || samePaper(c, x))).filter(Boolean), twin = again.length ? null : index.cites.find(c => now.some(x => plainTitle(x.title) && plainTitle(x.title) === plainTitle(c.title)));
+  $('cmsg').textContent = again.length ? 'Already in your bibliography as ' + again.map(c => c.key).join(', ') + '. “Add and cite” will just cite it.'
+    : twin ? twin.key + ' in your bibliography has the same title. Check that this isn’t the same paper before you add it.'
+    : j.unknown ? 'Your paper doesn’t define ' + j.unknown + ', so replace it with the journal’s name after adding.' : 'Check the details, then add it.';
   $('cadd').disabled = $('caddonly').disabled = false;
+  // Ask what to call it, unless it already has a name in the .bib or several entries were pasted at once.
+  if (now.length === 1 && !again.length) { citeNote = $('cmsg').textContent; $('citekey').value = now[0].key; $('citename').hidden = false; }
 }
+let citeNote = '';
+function nameCite() {
+  const k = $('citekey').value.trim(), ok = /^[\w.:+&*\/-]+$/.test(k), taken = ok && index.cites.find(c => c.key.toLowerCase() === k.toLowerCase());
+  $('cadd').disabled = $('caddonly').disabled = !ok || !!taken;
+  $('cmsg').textContent = !k ? 'Type a name to cite it by.' : !ok ? 'Use plain letters, numbers and - _ : . only, with no spaces.' : taken ? taken.key + ' is already the name of another paper in your bibliography.' : citeNote;
+  if (!ok || taken) return;
+  citeFound = citeFound.replace(/(@\w+\s*[{(]\s*)[^,]*/, (m, a) => a + k);
+  $('cprev').textContent = citeFound;
+}
+$('citekey').oninput = nameCite;
+$('citekey').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); if (!$('cadd').disabled) addCite(true); } };
 let ct = null;
+$('findcite').onclick = () => openCite();
+$('cin').onkeydown = e => {
+  if (e.key !== 'Enter' || e.shiftKey || e.isComposing || !$('cin').value.trim() || readCiteInput($('cin').value)) return;
+  e.preventDefault(); clearTimeout(ct); scixSearch();
+};
 $('cin').oninput = () => { clearTimeout(ct); ct = setTimeout(lookupCite, 450); };
 async function addCite(cite) {
   if (!citeFound) return;
   const f = $('cbib').value, p = join(root, f), keys = [], fresh = [];
-  for (const x of parseBib(citeFound, '')) { const old = index.cites.find(c => c.key === x.key || (x.doi && c.doi && c.doi.toLowerCase() === x.doi.toLowerCase())); keys.push(old ? old.key : x.key); if (!old) fresh.push(x); }
+  for (const x of parseBib(citeFound, '')) { const old = index.cites.find(c => c.key === x.key || samePaper(c, x)); keys.push(old ? old.key : x.key); if (!old) fresh.push(x); }
   try {
     if (dirty) await saveFile(false, true);
     if (fresh.length) {

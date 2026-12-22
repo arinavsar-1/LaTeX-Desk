@@ -18,6 +18,7 @@ A LaTeX editor that runs on your own Mac. Edit, compile and see the PDF side by 
 - **Finish:** checks for missing references and repeated words, and packs a .zip for arXiv or a journal.
 - **Organize:** sort projects into folders (it starts with Papers and Proposals), or remove one from the list and keep its files.
 - **Review:** comments and suggested changes, with Accept and Reject. This is off until you turn it on.
+- **Find citation:** search SciX (the new home of NASA ADS) for a paper, choose what to call it, and add its BibTeX to your .bib file. A DOI or arXiv link works too.
 - **Ask Claude:** ask about your paper or have its LaTeX errors fixed, with your own Anthropic API key. You approve each change. Optional, and [use it with care](#ask-claude).
 - **Overleaf:** two-way sync through Overleaf's Git access.
 
@@ -27,6 +28,7 @@ A LaTeX editor that runs on your own Mac. Edit, compile and see the PDF side by 
 - Apple's command line tools: `xcode-select --install`
 - [MacTeX](https://www.tug.org/mactex/mactex-download.html), which does the compiling (a download of several GB). LaTeX Desk checks for it and helps you install it.
 - For Overleaf sync only: a project whose owner has a paid Overleaf plan, and your own [Overleaf Git token](https://docs.overleaf.com/integrations-and-add-ons/git-integration-and-github-synchronization/git-integration/git-integration-authentication-tokens).
+- For searching SciX only: a free [SciX token](https://scixplorer.org/user/settings/token) of your own.
 - For Ask Claude only: your own Anthropic API key, which Anthropic bills you for.
 - Optional: [pandoc](https://pandoc.org/installing.html), for better Word imports.
 
@@ -75,6 +77,12 @@ Select some text and choose **Comment or suggest** in the ••• menu, or pre
 - Suggestions show in the PDF, blue for added and red for removed, until you accept or reject them.
 - Syncing through Git, with or without this feature, [can move or delete comments and tracked changes](https://docs.overleaf.com/integrations-and-add-ons/git-integration-and-github-synchronization/git-integration) in Overleaf's review panel.
 
+### Find citation
+
+Click **Find citation**, type a title, author or year, and press Return. Pick the paper, choose the name you want to use in `\cite{}`, then add it to your .bib file or add and cite it at once. The first search asks for your SciX token, which is kept in your Mac's Keychain. Searches go to SciX, which sets a daily limit and has its own [terms](https://adsabs.github.io/scixhelp/policies-scix/terms/).
+
+This is new, and searching with a real SciX token hasn't been confirmed yet. Check each entry before you use it.
+
 ### Ask Claude
 
 > **Use with discretion.** Claude can make mistakes, and accidental deletions are possible. Read every change before you apply it.
@@ -108,7 +116,7 @@ LaTeX Desk reads and writes your files and runs LaTeX and Git, so it can do anyt
 - Its server listens only on your own computer (127.0.0.1).
 - Every request needs a secret that only the LaTeX Desk window has, so other websites open in your browser can't use it.
 - **iCloud backup is on by default.** If you use iCloud Drive, a copy of each open project is kept in its `LaTeX` folder. Turn it off under **•••** → Settings.
-- Nothing else is uploaded, except to Overleaf if you turn on sync, and to Anthropic when you use [Ask Claude](#ask-claude). Looking up a citation sends its DOI or arXiv ID to doi.org.
+- Nothing else is uploaded, except to Overleaf if you turn on sync, and to Anthropic when you use [Ask Claude](#ask-claude). Looking up a citation sends its DOI or arXiv ID to doi.org, and searching for one sends your search to SciX.
 - The PDF viewer has script execution turned off, which closes [CVE-2024-4367](https://github.com/advisories/GHSA-wgrm-67xf-hhpq).
 
 As with any LaTeX editor, only compile papers from people you trust.
