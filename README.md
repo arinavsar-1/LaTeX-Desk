@@ -2,7 +2,7 @@
 
 A LaTeX editor that runs on your own Mac. Edit, compile and see the PDF side by side, with optional Overleaf sync.
 
-![LaTeX Desk with a sample paper open](https://raw.githubusercontent.com/arinavsar-1/latex-desk/main/docs/screenshot.png)
+![LaTeX Desk with a sample paper open](https://raw.githubusercontent.com/arinavsar-1/LaTeX-Desk/main/docs/screenshot.png)
 
 - **Write:** autocomplete for citations, references and commands, spelling, find and replace, and an outline.
 - **Compile:** uses your own TeX installation, recompiles when a figure changes, and explains common errors in plain words.
@@ -24,7 +24,7 @@ A LaTeX editor that runs on your own Mac. Edit, compile and see the PDF side by 
 In Terminal:
 
 ```sh
-python3 -m pip install git+https://github.com/arinavsar-1/latex-desk.git
+python3 -m pip install git+https://github.com/arinavsar-1/LaTeX-Desk.git
 latex-desk
 ```
 
@@ -36,7 +36,7 @@ If pip says the environment is "externally managed" (common with Homebrew's Pyth
 
 ```sh
 python3 -m venv ~/.latex-desk
-~/.latex-desk/bin/pip install git+https://github.com/arinavsar-1/latex-desk.git
+~/.latex-desk/bin/pip install git+https://github.com/arinavsar-1/LaTeX-Desk.git
 ~/.latex-desk/bin/latex-desk
 ```
 
@@ -60,7 +60,7 @@ The token is kept in your Mac's Keychain. Never share it.
 To update, quit LaTeX Desk, then run:
 
 ```sh
-python3 -m pip install --upgrade git+https://github.com/arinavsar-1/latex-desk.git
+python3 -m pip install --upgrade git+https://github.com/arinavsar-1/LaTeX-Desk.git
 latex-desk
 ```
 

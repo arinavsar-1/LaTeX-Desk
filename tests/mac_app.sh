@@ -30,6 +30,24 @@ sleep 4; shot 1-open
 osascript -e 'tell application "System Events" to tell process "LaTeX Desk" to get {position, size} of window 1' || true
 osascript -e 'tell application "System Events" to tell process "LaTeX Desk" to get name of menu bar items of menu bar 1' || true
 
+# Open the sample from the Projects list, compile with the keyboard, then type and quit at once.
+key() { osascript -e "tell application \"System Events\" to $1"; }
+osascript -e 'tell application "LaTeX Desk" to activate'
+key 'keystroke "p" using command down'; sleep 1; shot 2-search
+key 'key code 53'; sleep 1
+python - <<'P'
+import subprocess
+p = subprocess.run(["osascript", "-e", 'tell application "System Events" to tell process "LaTeX Desk" to get {position, size} of window 1'], capture_output=True, text=True)
+x, y, w, h = [int(v) for v in p.stdout.split(",")]
+# the first project, in the column at the right edge
+r = subprocess.run(["osascript", "-e", 'tell application "System Events" to click at {%d, %d}' % (x + w - 130, y + 28 + 104)], capture_output=True, text=True)
+print("click", r.stdout, r.stderr)
+P
+sleep 3; shot 3-project
+key 'keystroke return using command down'
+wait_for "compiles" '[ -f ~/LaTeX/sample/.texbuild/main.pdf ]'
+sleep 4; shot 4-compiled
+
 before=$(stat -f %m "$APP/Contents/Info.plist")
 latex-desk
 [ "$before" = "$(stat -f %m "$APP/Contents/Info.plist")" ] || fail "second start keeps the app"
@@ -53,6 +71,6 @@ wait_for "server stops with it" '! pgrep -fq "latex_desk --for-app"'
 
 open "$APP"
 wait_for "opens from Finder" 'lsof -nP -iTCP:47823 -sTCP:ESTABLISHED | grep -v Python | grep -q com.apple'
-sleep 3; shot 2-reopened
+sleep 3; shot 5-reopened
 pkill -9 -x "LaTeX Desk"
 wait_for "server stops after a crash" '! pgrep -fq "latex_desk --for-app"'

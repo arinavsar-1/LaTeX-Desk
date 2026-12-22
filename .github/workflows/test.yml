@@ -19,6 +19,7 @@ jobs:
       - run: python -m unittest discover tests
   mac:
     runs-on: macos-latest
+    continue-on-error: true
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4

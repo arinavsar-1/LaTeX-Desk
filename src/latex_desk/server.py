@@ -21,6 +21,7 @@ import hmac
 import json
 import re
 import secrets
+import socketserver
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -70,6 +71,12 @@ class DeskServer(ThreadingHTTPServer):
         super().__init__((HOST, port), Handler)
         self.address = "%s:%d" % (HOST, self.server_address[1])
         self.origin = "http://" + self.address
+
+    def server_bind(self):
+        # HTTPServer also looks up this computer's network name here. We don't need it,
+        # and on a Mac it is slow and asks for permission to find devices on the network.
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
 
     def handle_error(self, request, client_address):
         pass  # the window closed in the middle of a request
