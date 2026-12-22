@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from latex_desk import cli
+from latex_desk import cli, tex
 from latex_desk.server import WEB, DeskServer
 
 
@@ -125,6 +125,24 @@ class ServerTest(unittest.TestCase):
         cli.write_state(cli.state_file(port), self.server.launch_secret)
         self.assertEqual(cli.state_file(port).stat().st_mode & 0o777, 0o600)
         self.assertTrue(cli.running_url(port).startswith(self.server.origin + "/#launch="))
+
+    def test_stops_without_tex(self):
+        with mock.patch.object(tex, "find_tex", return_value=None), mock.patch.object(cli, "DeskServer") as started:
+            with self.assertRaises(SystemExit), mock.patch("builtins.print"):
+                cli.main(["--no-open"])
+            started.assert_not_called()
+
+    def test_offers_to_install_mactex(self):
+        def which(name, path=None):
+            return "/opt/homebrew/bin/brew" if name == "brew" else None
+
+        for answer, runs in (("", 1), ("n", 0)):
+            with mock.patch.object(tex.shutil, "which", which), mock.patch.object(tex.sys, "platform", "darwin"), \
+                 mock.patch.object(tex.sys, "stdin") as stdin, mock.patch("builtins.input", return_value=answer), \
+                 mock.patch("builtins.print"), mock.patch.object(tex.subprocess, "run") as run:
+                stdin.isatty.return_value = True
+                self.assertFalse(tex.require_tex())
+                self.assertEqual(run.call_count, runs)
 
 
 if __name__ == "__main__":

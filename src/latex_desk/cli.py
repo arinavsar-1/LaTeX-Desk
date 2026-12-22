@@ -5,17 +5,17 @@ import json
 import os
 import subprocess
 import sys
+import threading
 import urllib.request
 import webbrowser
 from pathlib import Path
 
 from . import __version__
 from .server import HOST, DeskServer
+from .tex import require_tex
 
 # A fixed port, because browsers keep the page's settings per address.
 PORT = 47823
-# Browsers that can show a page in a window of its own, without tabs.
-APP_BROWSERS = ["Google Chrome", "Microsoft Edge", "Brave Browser", "Chromium"]
 
 
 def state_file(port):
@@ -49,42 +49,74 @@ def running_url(port):
         return None
 
 
-def open_window(url, use_tab=False):
-    if sys.platform == "darwin" and not use_tab:
-        for name in APP_BROWSERS:
-            if any((d / (name + ".app")).exists() for d in (Path("/Applications"), Path.home() / "Applications")):
-                if subprocess.run(["open", "-na", name, "--args", "--app=" + url], capture_output=True).returncode == 0:
-                    return True
-    return webbrowser.open(url)
+def open_app():
+    """Build LaTeX Desk.app if needed, and open it. Returns False if that can't be done."""
+    from . import mac
+
+    try:
+        if not mac.app_path().exists():
+            print("Setting up the LaTeX Desk app...", flush=True)
+        app, built = mac.ensure_app()
+        subprocess.run(["open", str(app)], check=True)
+    except (OSError, subprocess.CalledProcessError) as e:
+        print("Couldn't set up the Mac app, so LaTeX Desk will open in your browser.\n%s" % e, file=sys.stderr)
+        print("If Apple's command line tools are missing, run: xcode-select --install", file=sys.stderr)
+        return False
+    if built:
+        print("LaTeX Desk is in your Applications folder: %s" % app)
+        print("From now on you can open it like any other app. If it was open already, quit it and open it again.")
+    return True
+
+
+def stop_with_app(server):
+    """The app holds our standard input open. When it goes away, stop."""
+    try:
+        while sys.stdin.buffer.read(1024):
+            pass
+    finally:
+        server.shutdown()
 
 
 def main(argv=None):
-    p = argparse.ArgumentParser(prog="latex-desk", description="A local LaTeX editor. Press Ctrl+C here to quit it.")
+    p = argparse.ArgumentParser(prog="latex-desk", description="A local LaTeX editor.")
     p.add_argument("--port", type=int, default=PORT, help="port to use on this computer (default %(default)s)")
-    p.add_argument("--tab", action="store_true", help="open a tab in your default browser, not a separate window")
-    p.add_argument("--no-open", action="store_true", help="only print the link")
+    p.add_argument("--tab", action="store_true", help="use a browser tab instead of the Mac app")
+    p.add_argument("--no-open", action="store_true", help="only print a link to open in a browser")
+    p.add_argument("--skip-tex-check", action="store_true", help="open even if no TeX installation is found")
+    p.add_argument("--for-app", action="store_true", help=argparse.SUPPRESS)  # how LaTeX Desk.app starts us
     p.add_argument("--version", action="version", version="%(prog)s " + __version__)
     a = p.parse_args(argv)
 
     if os.name != "posix":
         sys.exit("LaTeX Desk is made for macOS and doesn't run on Windows.")
+    if not (a.for_app or a.skip_tex_check) and not require_tex():
+        sys.exit(1)
+    if sys.platform == "darwin" and not (a.tab or a.no_open or a.for_app) and open_app():
+        return
     try:
         server = DeskServer(a.port)
     except OSError as e:
         url = running_url(a.port)
         if not url:
             sys.exit("Can't use port %d (%s). Try: latex-desk --port %d" % (a.port, e.strerror, a.port + 1))
+        if a.for_app:
+            print(url, flush=True)
+            return
         print("LaTeX Desk is already running. Opening it again.")
-        if a.no_open or not open_window(url, a.tab):
+        if a.no_open or not webbrowser.open(url):
             print("Open this link: " + url)
         return
 
     port = server.server_address[1]
     state = state_file(port)
     write_state(state, server.launch_secret)
-    print("LaTeX Desk is running. Keep this Terminal window open, and press Ctrl+C to quit.", flush=True)
-    if a.no_open or not open_window(server.launch_url(), a.tab):
-        print("Open this link (it works once): " + server.launch_url(), flush=True)
+    if a.for_app:
+        threading.Thread(target=stop_with_app, args=(server,), daemon=True).start()
+        print(server.launch_url(), flush=True)
+    else:
+        print("LaTeX Desk is running. Keep this Terminal window open, and press Ctrl+C to quit.", flush=True)
+        if a.no_open or not webbrowser.open(server.launch_url()):
+            print("Open this link (it works once): " + server.launch_url(), flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

@@ -16,7 +16,18 @@
     try { await call('homedir'); return true; } catch (e) { sessionStorage.removeItem(KEY); return false; }
   }
 
-  async function call(name, args = {}, raw = false) {
+  // Saves still on their way, and whether the last one failed. The Mac app waits for these before it quits.
+  const writes = new Set();
+  let writeFailed = false;
+  function call(name, args, raw) {
+    const p = request(name, args, raw);
+    if (name === 'writeFile') {
+      writes.add(p);
+      p.then(() => { writeFailed = false; }, () => { writeFailed = true; }).finally(() => writes.delete(p));
+    }
+    return p;
+  }
+  async function request(name, args = {}, raw = false) {
     const body = JSON.stringify(args);
     const small = body.length < 20000; // browsers refuse keepalive above 64 KB
     if (leaving && !small && name === 'writeFile') { leaving.preventDefault(); leaving.returnValue = true; } // ask before closing, so a large save can finish
@@ -91,6 +102,31 @@
     });
   }
 
+  // ---------- the Mac app (main.m) ----------
+  const shell = window.webkit?.messageHandlers?.desk;
+  let picks = [];
+  // {accelerator: 'CmdOrCtrl+Shift+F'} becomes what an NSMenuItem needs.
+  function nativeItem(i) {
+    if (i.type === 'separator' || !i.label) return {};
+    const parts = (i.accelerator || '').split('+'), key = parts.pop(), id = String(picks.push(i.click));
+    return {id, label: i.label, key: key === 'Enter' ? '\r' : key.toLowerCase(), cmd: parts.includes('CmdOrCtrl'), shift: parts.includes('Shift'), alt: parts.includes('Alt')};
+  }
+  async function setApplicationMenu(template) {
+    if (!shell) return;
+    picks = [];
+    shell.postMessage({menus: (template || []).filter(m => m.submenu).map(m => ({label: m.label, items: m.submenu.map(nativeItem)}))});
+  }
+  if (shell) window.latexDesk = {
+    pick: id => picks[id - 1]?.(),
+    // Closing a Mac window sends the page no 'beforeunload', so send it: the page answers by saving the open file.
+    async saveAll() {
+      writeFailed = false;
+      dispatchEvent(new Event('beforeunload', {cancelable: true}));
+      while (writes.size) await Promise.allSettled([...writes]);
+      return !writeFailed;
+    }
+  };
+
   const allowed = {'full-access': 'granted'};
   const desktop = {
     fs,
@@ -102,7 +138,7 @@
     },
     os: {homedir: () => call('homedir')},
     permissions: {state: async name => name ? allowed[name] || 'unavailable' : allowed, request: async () => allowed},
-    Menu: {popup, setApplicationMenu: async () => {}},
+    Menu: {popup, setApplicationMenu},
     window: {setOptions: async () => {}},
     app: {dock: {setIcon: async png => {
       const l = document.createElement('link'); l.rel = 'icon'; l.href = png; document.head.append(l);
