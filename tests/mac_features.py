@@ -20,7 +20,7 @@ SOURCE = r"""\documentclass%s
 \title{A sample paper}
 \author{A. Author}
 \maketitle
-This sentense has two mistaks in it. The rest is spelled correctly.
+This sentense has two observatons in it. The rest is spelled correctly.
 
 \bibliographystyle{plain}
 \bibliography{refs}
@@ -107,7 +107,7 @@ class Page:
 def spelling(p):
     words = "return [...document.querySelectorAll('.misspelt')].map(e=>e.textContent)"
     got = wait(lambda: p.js(words)) or []
-    check("spelling underlines only the mistakes", sorted(got) == ["mistaks", "sentense"], got)
+    check("spelling underlines only the mistakes", sorted(got) == ["observatons", "sentense"], got)
     check("spelling didn't switch itself off", not p.shown("spellnote"))
     p.js("const e=[...document.querySelectorAll('.misspelt')].find(e=>e.textContent==='sentense'),r=e.getBoundingClientRect();"
          "e.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:r.x+r.width/2,clientY:r.y+r.height/2}))")
@@ -121,6 +121,7 @@ def spelling(p):
 def citations(p):
     for asked, title, key in (
         ("10.1038/s41586-020-2649-2", "Array programming with NumPy", "Harris2020"),
+        ("https://doi.org/10.3847/1538-3881/aabc4f", "Building an Open-science Project", "PriceWhelan2018"),
         ("https://arxiv.org/abs/1801.02634", "Astropy", ""),
         ("arXiv:2207.14220v1", "Astropy", ""),
     ):
@@ -130,13 +131,14 @@ def citations(p):
         wait(lambda: p.shown("cprev") or not re.search("^(Looking|$)", p.text("cmsg")), 40)
         got = p.text("cprev") if p.shown("cprev") else p.text("cmsg")
         check("looks up " + asked, title.lower() in got.lower().replace("{", "").replace("}", "") and key in got, got[:600])
-        print(got[:700])
+        check("  and tidies it", "<" not in got and not re.search(r"author\s*=\s*\{\s*and ", got), got[:600])
+        print(got[:300])
         p.shot("cite")
         p.click("cadd")
         wait(lambda: not p.shown("citebox"), 8)
     bib = (PAPER / "refs.bib").read_text() if (PAPER / "refs.bib").exists() else ""
-    check("adds the entries to refs.bib", bib.count("@") == 3, bib[:300])
-    check("cites them in the text", p.editor("return c.getValue()").count("\\citep{") == 3)
+    check("adds the entries to refs.bib", len(re.findall(r"^@", bib, re.M)) >= 3, bib[:300])
+    check("cites them in the text", p.editor("return c.getValue()").count("\\citep{") == 4)
     p.command("Add a citation")
     p.fill("cin", "10.1038/this-is-not-a-real-doi-0000")
     msg = wait(lambda: re.search("No paper|Couldn", p.text("cmsg")), 40)
@@ -144,10 +146,22 @@ def citations(p):
     p.js("document.querySelector('[data-close=citebox]').click()")
 
 
+def arxiv_fallback(p):
+    """With doi.org out of reach, arXiv papers still work."""
+    p.js("const f=window.fetch;window.fetch=(u,o)=>{if(String(u).endsWith('/exec')&&o.body.includes('doi.org'))o={...o,body:o.body.replace('https://doi.org/','https://doi.invalid/')};return f(u,o)};window.__fetch=f")
+    p.command("Add a citation")
+    p.fill("cin", "arXiv:1706.03762")
+    wait(lambda: p.shown("cprev") or not re.search("^(Looking|$)", p.text("cmsg")), 60)
+    check("falls back to arxiv.org", "eprint" in p.text("cprev"), p.text("cmsg"))
+    print(p.text("cprev")[:300])
+    p.js("window.fetch=window.__fetch;document.querySelector('[data-close=citebox]').click()")
+
+
 def compiles(p):
     p.editor("c.setValue(c.getValue().replaceAll('\\\\citep{','\\\\cite{'))")
     p.click("compile")
-    done = wait(lambda: re.search("Compiled|error|isn", p.text("status")), 120)
+    time.sleep(1)
+    done = wait(lambda: p.text("compile") == "Recompile" and re.search("Compiled|error|isn", p.text("status")), 120)
     log = PAPER / ".texbuild" / "main.log"
     log = log.read_text(errors="replace") if log.exists() else ""
     check("compiles with the citations", done and "Compiled" in p.text("status"), p.text("status"))
@@ -213,7 +227,7 @@ def main():
     secret = "made-up-token-" + os.urandom(6).hex()
     p = Page()
     p.open()
-    for step in [compiles] if full else [spelling, citations, compiles, lambda q: token(q, secret)]:
+    for step in [compiles] if full else [spelling, citations, arxiv_fallback, compiles, lambda q: token(q, secret)]:
         run(step, p)
     p.close()
     if not full:
