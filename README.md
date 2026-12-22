@@ -105,7 +105,7 @@ This is new, and searching with a real SciX token hasn't been confirmed yet. Che
 
 The 🤖 button is at the top left of the window, next to Recompile.
 
-<img src="https://raw.githubusercontent.com/arinavsar-1/LaTeX-Desk/main/docs/ask-button.png" width="100%" alt="The LaTeX Desk window with a sample paper called Dust to Dust: Cleaning Up After Messy Planetesimals. The robot button, to the right of Recompile, is outlined in red">
+<img src="https://raw.githubusercontent.com/arinavsar-1/LaTeX-Desk/main/docs/ask-button.png" width="100%" alt="The LaTeX Desk window with a sample paper open. The robot button, to the right of Recompile, is outlined in red">
 
 Click it, and paste an [Anthropic API key](https://platform.claude.com/settings/keys). Then ask a question, or leave the box empty to have the paper's errors fixed.
 
