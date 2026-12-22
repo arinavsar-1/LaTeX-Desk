@@ -109,7 +109,7 @@ The 🤖 button is at the top left of the window, next to Recompile.
 
 Click it, and paste an [Anthropic API key](https://platform.claude.com/settings/keys). Then ask a question, or leave the box empty to have the paper's errors fixed.
 
-<img src="https://raw.githubusercontent.com/arinavsar-1/LaTeX-Desk/main/docs/ask-answer.png?v=3" width="100%" alt="The question Why won't my paper compile? Below it, an answer, a proposed fix for a misspelled command on line 21, and a button to apply it">
+<img src="https://raw.githubusercontent.com/arinavsar-1/LaTeX-Desk/main/docs/ask-example.png" width="100%" alt="The question Why won't my paper compile? Below it, an answer, a proposed fix for a misspelled command on line 21, and a button to apply it">
 
 <sub>The answer is an example made for the picture.</sub>
 
