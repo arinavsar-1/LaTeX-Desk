@@ -13,7 +13,8 @@ jobs:
         with: {python-version: "3.13"}
       - run: python -m pip install -q .
       - name: SciX refuses a made-up token
-        run: curl -sS --max-time 30 -w '\n%{http_code}\n' -H 'Authorization: Bearer made-up' 'https://api.adsabs.harvard.edu/v1/search/query?q=dust&fl=bibcode&rows=1' | tail -c 300
+        run: |
+          curl -sS --max-time 30 -w '\n%{http_code}\n' -H 'Authorization: Bearer made-up' 'https://api.adsabs.harvard.edu/v1/search/query?q=dust&fl=bibcode&rows=1' | tail -c 300
       - name: Say yes when latex-desk offers MacTeX
         run: |
           brew --version
