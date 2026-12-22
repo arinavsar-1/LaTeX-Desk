@@ -10,6 +10,7 @@ A LaTeX editor that runs on your own Mac. Edit, compile and see the PDF side by 
 - **Go back:** version history, with a PDF that marks what changed.
 - **Finish:** checks for missing references and repeated words, and packs a .zip for arXiv or a journal.
 - **Organize:** sort projects into folders (it starts with Papers and Proposals), or remove one from the list and keep its files.
+- **Review:** comments and suggested changes, with Accept and Reject. This is off until you turn it on.
 - **Overleaf:** two-way sync through Overleaf's Git access.
 
 ## What you need
@@ -55,6 +56,15 @@ To use a browser instead of the app, run `latex-desk --tab`. `latex-desk --help`
 2. In LaTeX Desk, click **＋ Add**, choose **From Overleaf**, and paste the project's link and your token.
 
 The token is kept in your Mac's Keychain. Never share it.
+
+### Comments and suggested changes
+
+Select some text and choose **Comment or suggest** in the ••• menu, or press ⌘⌥M. The first time, LaTeX Desk explains what the feature does and asks before turning it on.
+
+- They are saved in your `.tex` files, so anyone you send the source to can read them. The submission package leaves comments out, and isn't made while suggestions are open.
+- They don't appear in Overleaf's own review panel, and comments made there don't appear here. A co-author can add one by typing `%% COMMENT (Name): text` on its own line in the source.
+- Suggestions show in the PDF, blue for added and red for removed, until you accept or reject them.
+- Syncing through Git, with or without this feature, [can move or delete comments and tracked changes](https://docs.overleaf.com/integrations-and-add-ons/git-integration-and-github-synchronization/git-integration) in Overleaf's review panel.
 
 ### Update or remove
 

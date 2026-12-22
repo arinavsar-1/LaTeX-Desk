@@ -83,6 +83,7 @@ label.chk{display:flex;align-items:center;gap:5px;font-size:13px;color:var(--mut
 <div id="inspanel" class="pop" hidden><div id="inslist"></div></div>
 <div id="setpanel" class="pop" hidden>
   <label class="set"><span>LaTeX engine</span><select id="engine"><option value="pdf">pdfLaTeX</option><option value="xelatex">XeLaTeX</option><option value="lualatex">LuaLaTeX</option></select></label>
+  <label class="set"><span>Comments and suggestions</span><input type="checkbox" id="p-review"></label>
   <label class="set"><span>Compile on ⌘S</span><input type="checkbox" id="auto" checked></label>
   <label class="set"><span>Compile when I pause typing</span><input type="checkbox" id="p-live"></label>
   <label class="set"><span>Check spelling</span><input type="checkbox" id="p-spell"></label>
@@ -227,6 +228,7 @@ aside.drop{outline:2px dashed var(--acc);outline-offset:-4px;background:var(--ac
     <button id="ollink" title="Link the open project to this Overleaf project">Link this project</button>
     <button id="olclone" title="Download the Overleaf project into a new folder in ~/LaTeX">Clone as new project</button>
   </div>
+  <p>⚠ Syncing can move or delete comments and tracked changes made in Overleaf’s own review panel.</p>
   <pre id="olerr" hidden></pre>
   <div class="row">
     <button class="go" id="olsync">Sync now</button>
@@ -362,6 +364,12 @@ aside.drop{outline:2px dashed var(--acc);outline-offset:-4px;background:var(--ac
 #findbar label{display:flex;gap:4px;align-items:center;color:var(--mute)}#fcount,#pcount{color:var(--mute);min-width:62px}
 .hit{background:light-dark(#ffe58a,#6a5614)}
 .misspelt{text-decoration:underline wavy var(--err);text-decoration-thickness:1px;text-underline-offset:3px;text-decoration-skip-ink:none}
+.rv-add{background:light-dark(#dcebff,#1d3a5f)}.rv-del{background:light-dark(#fde2df,#4b2421);text-decoration:line-through}.rv-com{background:light-dark(#fff3c4,#4a3f12)}
+#rvbox .in{padding:14px;display:grid;gap:10px;overflow:auto;font-size:13px}#rvbox .in[hidden]{display:none}#rvbox p,#rvbox ul{margin:0}#rvbox ul{padding-left:18px;display:grid;gap:8px}
+#rvbox label{display:grid;gap:4px;font-size:12px;color:var(--mute)}#rvbox textarea{width:100%;font:13px/1.5 inherit;font-family:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:8px;resize:vertical}
+#rvbox .row{display:flex;gap:8px}#rvquote{margin:0;padding-left:10px;border-left:3px solid var(--line);color:var(--mute);max-height:5em;overflow:auto;white-space:pre-wrap}#rvmsg{color:var(--err)}
+#review .rv{border-bottom:1px solid var(--line);padding:6px 12px 8px}#review .iss{border:0;padding:0;display:block}#review .iss b{display:block;color:var(--mute);font-weight:500}#review .iss span{font-family:inherit;font-size:13px}#review .iss q{display:block;color:var(--mute);font-size:12px}
+#review del{color:var(--err)}#review ins{color:var(--acct);text-decoration:none}#review .row{display:flex;gap:6px;margin-top:6px}#review .row button{font-size:12px;min-height:26px;padding:2px 9px}#review .rvall{padding:0 12px 8px;border-bottom:1px solid var(--line)}
 .errs{width:12px}.edot{color:var(--err);font-size:10px;cursor:help;padding-left:1px}
 .iss em{display:block;font:12.5px/1.45 -apple-system,system-ui,sans-serif;color:var(--mute);margin-top:2px}
 .CodeMirror-hints{z-index:50;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.25);font:13px/1.5 -apple-system,system-ui,sans-serif;max-width:560px;max-height:17em;padding:4px}
@@ -396,11 +404,12 @@ li.CodeMirror-hint-active{background:var(--acc2);color:var(--acct)}
 #gate{margin:auto;max-width:420px;text-align:center;display:grid;gap:12px;color:var(--mute)}
 </style>
   <section id="pdfPane">
-    <div id="pdfbar"><button class="tab on" id="tabPdf">PDF</button><button class="tab" id="tabLog">Logs<span class="cnt" id="logcnt"></span></button><button class="tab" id="tabCheck" hidden>Check</button><span class="sp"></span><span id="pages" class="zc" hidden><input id="pgno" type="text" inputmode="numeric" aria-label="Page"> of <span id="pgn"></span></span><button class="zc" id="zout" aria-label="Zoom out">−</button><button class="zc" id="zlabel" title="Fit the page to the window">Fit</button><button class="zc" id="zin" aria-label="Zoom in">+</button></div>
+    <div id="pdfbar"><button class="tab on" id="tabPdf">PDF</button><button class="tab" id="tabLog">Logs<span class="cnt" id="logcnt"></span></button><button class="tab" id="tabCheck" hidden>Check</button><button class="tab" id="tabReview" hidden>Review<span class="cnt" id="rvcnt"></span></button><span class="sp"></span><span id="pages" class="zc" hidden><input id="pgno" type="text" inputmode="numeric" aria-label="Page"> of <span id="pgn"></span></span><button class="zc" id="zout" aria-label="Zoom out">−</button><button class="zc" id="zlabel" title="Fit the page to the window">Fit</button><button class="zc" id="zin" aria-label="Zoom in">+</button></div>
     <div id="pdffind" hidden><input type="text" id="pq" placeholder="Find in the PDF" aria-label="Find in the PDF"><span id="pcount" aria-live="polite"></span><button id="pprev" aria-label="Previous match">‹</button><button id="pnext" aria-label="Next match">›</button><button id="pclose" class="x2" aria-label="Close">×</button></div>
     <div id="diffnote" hidden><span id="difftext"></span><button id="diffsave">Save this PDF</button><button id="diffback">Back to my paper</button></div>
     <div id="viewer"><div id="empty">Compile to see the PDF here.</div></div>
     <div id="checks" class="issues" hidden></div>
+    <div id="review" class="issues" hidden></div>
     <div id="issues" class="issues" hidden><div class="none">No log yet. Compile to see errors and warnings here.</div></div>
   </section>
   <aside id="projPane" aria-label="Projects">
@@ -419,6 +428,19 @@ li.CodeMirror-hint-active{background:var(--acc2);color:var(--acct)}
   <div class="bar"><h3>Add a citation</h3><button class="x2" data-close="citebox" aria-label="Close">×</button></div>
   <div class="in"><textarea id="cin" rows="2" spellcheck="false" placeholder="Paste a DOI, arXiv link or BibTeX" aria-label="DOI, arXiv link or BibTeX"></textarea><span id="cmsg" role="status"></span><pre id="cprev" hidden></pre>
   <div class="row"><button class="go" id="cadd">Add and cite</button><button id="caddonly">Add only</button><span>to</span><select id="cbib" aria-label="Bibliography file"></select></div></div>
+</div></div>
+<div id="rvbox" class="modal" hidden role="dialog" aria-label="Comment or suggest a change"><div class="box">
+  <div class="bar"><h3 id="rvtitle"></h3><button class="x2" data-close="rvbox" aria-label="Close">×</button></div>
+  <div class="in" id="rvwarn"><p>Before you turn this on:</p><ul>
+    <li><b>Syncing can disturb comments made on Overleaf.</b> Overleaf warns that Git syncing can move or delete comments and tracked changes in its own review panel. That is true of every sync, and this feature adds more edits to sync.</li>
+    <li><b>They are saved in your .tex files, not in Overleaf’s review panel.</b> Co-authors see them in the source. Anyone you send the source to can read them.</li>
+    <li><b>Suggestions show in the PDF</b> until you accept or reject them: added text in blue, removed text in red [brackets].</li></ul>
+    <div class="row"><button class="go" id="rvon">Turn on</button><button data-close="rvbox">Not now</button></div></div>
+  <form class="in" id="rvform"><blockquote id="rvquote"></blockquote>
+    <label>Comment<textarea id="rvtext" rows="3"></textarea></label>
+    <label><span id="rvnewlabel"></span><textarea id="rvnew" rows="4" spellcheck="false"></textarea></label>
+    <label>Your name<input type="text" id="rvname" maxlength="40" autocomplete="off"></label>
+    <span id="rvmsg" role="status"></span><div class="row"><button type="submit" class="go">Add</button></div></form>
 </div></div>
 <div id="help" class="modal" hidden role="dialog" aria-label="Shortcuts"><div class="box"><div class="bar"><h3>Shortcuts</h3><button class="x2" data-close="help" aria-label="Close">×</button></div><div id="keys"></div></div></div>
 
@@ -677,7 +699,7 @@ async function openProject(p, create, listed) {
   if (dirty) await saveFile(false);
   if (root && current) save('ld.view.' + root, {file: current, cursor: cm.getCursor(), top: cm.getScrollInfo().top});
   if (root !== dir) { openDirs.clear(); }
-  docs.clear(); known.clear(); seen.clear(); tabs = []; lastIssues = []; pdfText = []; pdfHits = []; showingDiff = false; $('diffnote').hidden = true; $('tabCheck').hidden = true; setTab('pdf');
+  docs.clear(); known.clear(); seen.clear(); tabs = []; lastIssues = []; pdfText = []; pdfHits = []; showingDiff = false; $('diffnote').hidden = true; $('tabCheck').hidden = $('tabReview').hidden = true; setTab('pdf');
   root = dir; current = null; dirty = false;
   const prot = /^\/Users\/[^/]+\/(Documents|Desktop|Downloads|Library\/Mobile Documents)(\/|$)/.test(dir);
   $('path').value = p;
@@ -718,7 +740,7 @@ async function openFile(f) {
     if (!tabs.includes(f)) tabs.push(f);
     current = f; dirty = false;
     $('fname').textContent = f;
-    renderFiles(); renderTabs(); markErrors(); scheduleSpell(); renderOutline();
+    renderFiles(); renderTabs(); markErrors(); markReview(); scheduleSpell(); renderOutline();
     const v = load('ld.view.' + root, null);
     if (!kept && v && v.file === f && v.cursor) { cm.setCursor(v.cursor); cm.scrollTo(null, v.top || 0); }
     save('ld.view.' + root, {file: f, cursor: cm.getCursor(), top: cm.getScrollInfo().top});
@@ -1405,9 +1427,9 @@ function parseLog(log) {
 
 function setTab(which) {
   $('pdfPane').classList.toggle('log', which !== 'pdf');
-  $('issues').hidden = which !== 'log'; $('checks').hidden = which !== 'check';
+  $('issues').hidden = which !== 'log'; $('checks').hidden = which !== 'check'; $('review').hidden = which !== 'review';
   if (which === 'check') $('tabCheck').hidden = false;
-  for (const [id, k] of [['tabPdf', 'pdf'], ['tabLog', 'log'], ['tabCheck', 'check']]) $(id).classList.toggle('on', k === which);
+  for (const [id, k] of [['tabPdf', 'pdf'], ['tabLog', 'log'], ['tabCheck', 'check'], ['tabReview', 'review']]) $(id).classList.toggle('on', k === which);
 }
 function showIssues(list, rawLog) {
   const box = $('issues');
@@ -1518,7 +1540,7 @@ async function compile() {
       : hasPdf ? 'Compile had errors (' + secs + ' s). Showing the last PDF; see Logs.' : 'Couldn’t compile: see Logs');
   }
   // Stay on the PDF; open Logs by itself only when there is no PDF at all to show.
-  if (noPdf) setTab('log'); else if ($('checks').hidden) setTab('pdf');
+  if (noPdf) setTab('log'); else if ($('checks').hidden && $('review').hidden) setTab('pdf');
   reindex();
   compiling = false;
   $('compile').textContent = 'Recompile'; $('compile').disabled = false;
@@ -2110,6 +2132,8 @@ const COMMANDS = [
   {id: 'forward', label: 'Show this line in the PDF', key: 'Mod+J', run: () => forwardSync()},
   {id: 'nexterr', label: 'Go to next error', key: 'F8', run: () => nextError()},
   {id: 'cite', label: 'Add a citation from a DOI, arXiv ID or BibTeX', key: 'Mod+Shift+C', run: () => openCite()},
+  {id: 'review', label: 'Comment or suggest a change', key: 'Mod+Alt+M', run: () => openReview()},
+  {id: 'reviews', label: 'Show comments and suggestions', run: () => showReview()},
   {id: 'bold', label: 'Bold', key: 'Mod+B', run: () => wrapSel('\\textbf{', '}')},
   {id: 'italic', label: 'Italic', key: 'Mod+I', run: () => wrapSel('\\emph{', '}')},
   {id: 'math', label: 'Inline math', key: 'Mod+Shift+M', run: () => wrapSel('$', '$')},
@@ -2231,7 +2255,7 @@ function indexTex(t, file, ix) {
   }
   for (const m of c.matchAll(/\\(part|chapter|section|subsection|subsubsection|paragraph)\*?(?:\[[^\]]*\])?\{/g)) {
     const o = m.index + m[0].length - 1, e = braceEnd(c, o);
-    ix.secs.push({level: SEC[m[1]], pos: m.index, title: c.slice(o + 1, e < 0 ? o + 60 : e).replace(/\\label\{[^}]*\}/g, '').replace(/\\[a-zA-Z]+\s?/g, '').replace(/[{}$]/g, '').trim(), file, line: lineAt(c, m.index)});
+    ix.secs.push({level: SEC[m[1]], pos: m.index, title: c.slice(o + 1, e < 0 ? o + 60 : e).replace(/\\(?:label|lddel)\{[^}]*\}/g, '').replace(/\\[a-zA-Z]+\s?/g, '').replace(/[{}$]/g, '').trim(), file, line: lineAt(c, m.index)});
   }
   for (const m of c.matchAll(/\\(?:(?:re|provide)?newcommand|renewcommand|DeclareMathOperator|def)\*?\s*\{?\\([a-zA-Z]+)\}?\s*(\[\d\])?/g)) ix.cmds.push({name: m[1], args: +(m[2] || '[0]')[1]});
   for (const m of c.matchAll(/\\([a-zA-Z]*[cC]ite[a-zA-Z]*|[a-zA-Z]*ref|includegraphics|plotone|input|include|subfile)\*?\s*(?:\[[^\]]*\]\s*)*\{([^}]*)\}/g)) {
@@ -2252,7 +2276,7 @@ async function reindex() {
     if (/\.bib$/i.test(f)) ix.cites.push(...parseBib(t, f)); else indexTex(t, f, ix);
   }
   index = ix;
-  renderOutline(); countWords();
+  renderOutline(); countWords(); renderReview();
 }
 let ixTimer = null;
 function touchIndex() { clearTimeout(ixTimer); ixTimer = setTimeout(reindex, 900); }
@@ -2313,7 +2337,7 @@ function flashLine(ln) {
 // ---------- plain text of a .tex file: words only, same positions ----------
 const MATHENV = /\\begin\{(equation|align|gather|multline|eqnarray|displaymath|math|verbatim|lstlisting|tikzpicture|thebibliography|tabular|deluxetable)(\*?)\}[\s\S]*?(?:\\end\{\1\2\}|$)/g;
 function plain(t) {
-  let s = stripComments(t);
+  let s = stripComments(t).replace(/\\lddel\{[^{}]*\}/g, blank);
   const d = s.indexOf('\\begin{document}');
   if (d > 0) s = blank(s.slice(0, d)) + s.slice(d);
   const e = s.indexOf('\\end{document}');
@@ -3151,6 +3175,7 @@ async function exportPdf() {
 }
 // Keep the "%" itself, since it also stops a line break from becoming a space.
 function dropComments(t) {
+  t = t.replace(RV_LINE, '').replace(RV_DEFS, '');
   let verb = false;
   return t.split('\n').map(l => {
     if (/\\begin\{(verbatim|lstlisting|minted|comment)\*?\}/.test(l)) verb = true;
@@ -3162,6 +3187,9 @@ async function exportZip() {
   if (!root || !mainFile) { setStatus('Open a project first.'); return; }
   await compile();
   if (compiling) { setStatus('A compile is still running. Try again when it finishes.'); return; }
+  await reindex();
+  const open = allReview().filter(x => x.kind === 'sug').length;
+  if (open) { showReview(true); setStatus((open === 1 ? 'A suggestion is' : open + ' suggestions are') + ' still open. Accept or reject before making the package.'); return; }
   try {
     const stem = mainFile.replace(/\.tex$/, ''), fls = await D.fs.readFile(join(root, OUT + '/' + stem + '.fls'), 'utf8').catch(() => '');
     const real = await D.fs.realpath?.(root).catch(() => root) || root;
@@ -3179,7 +3207,7 @@ async function exportZip() {
   } catch (e) { setStatus('Couldn’t make the package: ' + e.message); }
 }
 // The one menu for everything that isn't needed all the time.
-[['history', 'Version history'], ['check', 'Check paper'], ['cite', 'Add citation'], null, ['savepdf', 'Save the PDF'], ['arxiv', 'Submission package (.zip)'], null, ['overleaf', 'Overleaf settings'], ['settings', 'Settings'], ['help', 'Shortcuts']].forEach(x => {
+[['history', 'Version history'], ['check', 'Check paper'], ['cite', 'Add citation'], ['review', 'Comment or suggest'], null, ['savepdf', 'Save the PDF'], ['arxiv', 'Submission package (.zip)'], null, ['overleaf', 'Overleaf settings'], ['settings', 'Settings'], ['help', 'Shortcuts']].forEach(x => {
   if (!x) { $('morepanel').append(el('hr')); return; }
   const c = COMMANDS.find(c => c.id === x[0]), b = el('button', 'mi', x[1]);
   if (c.key) b.append(el('kbd', '', keyLabel(c.key)));
@@ -3187,8 +3215,240 @@ async function exportZip() {
   $('morepanel').append(b);
 });
 
+// ---------- comments and suggestions ----------
+// Both are plain text in the .tex files, so they sync like any other edit and compile on Overleaf with no setup.
+//   %% COMMENT (Name, 2026-01-31) on "some words": text      a comment on the line below it
+//   \lddel{old}\ldadd{new}                                    a suggestion; RV_DEF in the main file draws it
+const RV_LINE = /^[ \t]*%%[ \t]*COMMENT\b(?:[ \t]*\([^)\n]*\))?(?:[ \t]*on "[^"\n]*")?[ \t]*:.*(?:\n|$)/gmi;
+const RV_DEFS = /^.*% LaTeX Desk suggestions: .*(?:\n|$)/gm;
+const RV_DEF = String.raw`\usepackage{color}\DeclareRobustCommand{\ldadd}[1]{{\color{blue}#1}}\DeclareRobustCommand{\lddel}[1]{{\color{red}[#1]}} % LaTeX Desk suggestions: blue = added, red = removed. Needed while any are open.` + '\n';
+const RV_VERB = /\\(begin|end)\{(verbatim|Verbatim|lstlisting|minted|comment|filecontents|tikzpicture)\*?\}/g;
+const RV_INSIDE = new Set('textbf textit emph textrm textsc textsf texttt underline section subsection subsubsection paragraph caption tablecaption tablecomments title footnote abstract acknowledgments acknowledgements text frac sqrt'.split(' '));
+
+function findReview(t, file) {
+  const c = stripComments(t), out = [];
+  for (const m of t.matchAll(new RegExp(RV_LINE.source, 'gmi'))) {
+    const x = m[0].match(/COMMENT\b[ \t]*(?:\(([^)\n]*)\))?(?:[ \t]*on "([^"\n]*)")?[ \t]*:[ \t]*(.*)/i);
+    out.push({kind: 'com', file, pos: m.index, end: m.index + m[0].replace(/\n$/, '').length, who: x[1] || '', on: x[2] || '', text: x[3].trim(), line: lineAt(t, m.index)});
+  }
+  let last = null, upto = 0;
+  for (const m of c.matchAll(/\\(ldadd|lddel)\{/g)) {
+    if (m.index < upto) continue;
+    const o = m.index + m[0].length, e = braceEnd(c, o - 1);
+    if (e < 0) continue;
+    upto = e + 1;
+    const part = {from: o, to: e};
+    if (m[1] === 'ldadd' && last && last.del && !last.add && last.end === m.index) { last.add = part; last.end = upto; }
+    else out.push(last = {kind: 'sug', file, pos: m.index, end: upto, line: lineAt(t, m.index), [m[1] === 'ldadd' ? 'add' : 'del']: part});
+  }
+  out.forEach(x => { if (x.kind === 'sug') { x.raw = t.slice(x.pos, x.end); x.old = x.del ? t.slice(x.del.from, x.del.to) : ''; x.new = x.add ? t.slice(x.add.from, x.add.to) : ''; } });
+  return out.sort((a, b) => a.pos - b.pos);
+}
+function allReview() {
+  const order = readingOrder().filter(x => x.file).map(x => x.file), rest = Object.keys(index.texts).filter(f => /\.tex$/i.test(f) && !order.includes(f));
+  return [...order, ...rest].flatMap(f => findReview(f === current ? cm.getValue() : index.texts[f], f));
+}
+let rvMarks = [];
+function markReview() {
+  rvMarks.forEach(m => m.clear()); rvMarks = [];
+  if (!prefs.review || !current || !/\.tex$/i.test(current)) return;
+  const mark = (a, b, className) => rvMarks.push(cm.markText(cm.posFromIndex(a), cm.posFromIndex(b), {className}));
+  findReview(cm.getValue(), current).forEach(x => {
+    if (x.kind === 'com') mark(x.pos, x.end, 'rv-com');
+    if (x.del) mark(x.del.from, x.del.to, 'rv-del');
+    if (x.add) mark(x.add.from, x.add.to, 'rv-add');
+  });
+}
+function renderReview() {
+  markReview();
+  const list = prefs.review ? allReview() : [], sugs = list.filter(x => x.kind === 'sug'), active = !$('review').hidden;
+  $('rvcnt').textContent = list.length || '';
+  $('tabReview').hidden = !prefs.review || !(list.length || active);
+  if (active && !prefs.review) setTab('pdf');
+  const box = $('review'); box.textContent = '';
+  const btn = (label, run) => { const b = el('button', '', label); b.onclick = run; return b; };
+  box.append(el('h3', '', list.length ? [[list.length - sugs.length, 'comment'], [sugs.length, 'suggestion']].filter(x => x[0]).map(x => x[0] + ' ' + x[1] + (x[0] > 1 ? 's' : '')).join(', ') : 'No comments or suggestions'));
+  if (sugs.length && mainFile && !hasDefs(textOf(mainFile))) {
+    const r = el('div', 'rvall'); r.append(el('p', '', 'The line that draws suggestions is missing from ' + mainFile + ', so the paper won’t compile.'), btn('Add it back', () => rvDo(() => inFile(mainFile, addDefs)))); box.append(r);
+  }
+  if (sugs.length > 1) { const r = el('div', 'rvall row'); r.append(btn('Accept all', () => settle(sugs, true)), btn('Reject all', () => settle(sugs, false))); box.append(r); }
+  list.forEach(x => {
+    const d = el('div', 'rv'), b = el('button', 'iss'), sp = el('span');
+    b.append(el('b', '', (x.kind === 'com' ? x.who || 'Comment' : 'Suggestion') + ' · ' + base(x.file) + ' ' + (x.line + 1)));
+    if (x.kind === 'com') { if (x.on) b.append(el('q', '', x.on)); sp.textContent = x.text; }
+    else { if (x.old) sp.append(el('del', '', x.old)); if (x.old && x.new) sp.append(' '); if (x.new) sp.append(el('ins', '', x.new)); }
+    b.append(sp); b.onclick = () => jumpTo(x.file, x.line); d.append(b);
+    if (x.kind === 'sug') { const r = el('div', 'row'); r.append(btn('Accept', () => settle([x], true)), btn('Reject', () => settle([x], false))); d.append(r); }
+    box.append(d);
+  });
+  box.append(el('p', 'hint', 'Overleaf’s own review panel can’t be read from here. A co-author can add a comment that shows here by typing a line like this in the source on Overleaf:  %% COMMENT (Name): their text'));
+}
+async function showReview(force) {
+  if (!prefs.review && !force) { openReview(); return; }
+  if (!prefs.review) { prefs.review = true; keepPrefs(); $('p-review').checked = true; }
+  if ($('app').dataset.view === 'editor') setView('both');
+  setTab('review'); if (current) index.texts[current] = cm.getValue(); renderReview();
+}
+
+// Edits go through the editor, so undo, autosave, history and sync treat them like typing.
+const textOf = f => f === current ? cm.getValue() : index.texts[f] || '';
+const hasDefs = t => /\\DeclareRobustCommand\{\\ldadd\}/.test(stripComments(t));
+async function inFile(f, fn) {
+  const back = current;
+  if (f !== current) await openFile(f);
+  if (f !== current) throw Error('Can’t open ' + f + '.');
+  cm.operation(fn);
+  if (back && back !== f) { await saveFile(false, true); await openFile(back); }
+}
+let rvBusy = false;
+async function rvDo(fn) {
+  if (rvBusy) return;
+  rvBusy = true;
+  try { await fn(); await saveFile(false, true); await reindex(); } catch (e) { setStatus(e.message); } finally { rvBusy = false; }
+}
+function addDefs() {
+  const t = cm.getValue(), i = stripComments(t).indexOf('\\begin{document}');
+  if (hasDefs(t)) return;
+  if (i < 0) throw Error('Can’t find \\begin{document} in ' + current + '.');
+  cm.replaceRange((i && t[i - 1] !== '\n' ? '\n' : '') + RV_DEF, cm.posFromIndex(i));
+}
+function dropDefs() {
+  const m = new RegExp(RV_DEFS.source, 'm').exec(cm.getValue());
+  if (m) cm.replaceRange('', cm.posFromIndex(m.index), cm.posFromIndex(m.index + m[0].length));
+}
+// "\alpha" and "x" must not run together as "\alphax" once the markup between them is gone.
+const glue = (a, b) => /\\[a-zA-Z]+$/.test(a) && /^[a-zA-Z]/.test(b) ? '{}' : '';
+const settle = (list, accept) => rvDo(async () => {
+  const at = current;
+  if (list.length > 1) await snapshot({label: 'Before ' + (accept ? 'accepting' : 'rejecting') + ' all suggestions'}).catch(() => {});
+  for (const f of [...new Set(list.map(x => x.file))]) {
+    await inFile(f, () => {
+      const now = findReview(cm.getValue(), f).filter(x => x.kind === 'sug');
+      for (const x of list.filter(x => x.file === f).sort((a, b) => b.pos - a.pos)) {
+        // The text may have moved since the list was drawn: take the nearest identical suggestion.
+        const y = now.filter(n => n.raw === x.raw && !n.done).sort((a, b) => Math.abs(a.pos - x.pos) - Math.abs(b.pos - x.pos))[0];
+        if (!y) continue;
+        y.done = true;
+      }
+      now.filter(y => y.done).reverse().forEach(y => {
+        const t = cm.getValue(), v = accept ? y.new : y.old;
+        let before = t.slice(Math.max(0, y.pos - 60), y.pos), after = t.slice(y.end, y.end + 1), r = v;
+        r = v ? glue(before, v) + v + glue(v, after) : glue(before, after);
+        cm.replaceRange(r, cm.posFromIndex(y.pos), cm.posFromIndex(y.end));
+      });
+    });
+    if (f === current) await saveFile(false, true);
+  }
+  await reindex();
+  if (mainFile && files.filter(f => /\.(tex|bib|sty)$/i.test(f)).length <= 80 && !allReview().some(x => x.kind === 'sug')) await inFile(mainFile, dropDefs);
+  if (at && at !== current) await openFile(at);
+  setStatus((list.length > 1 ? list.length + ' suggestions ' : 'Suggestion ') + (accept ? 'accepted.' : 'rejected.'));
+});
+
+// Only text that LaTeX can color safely becomes a suggestion.
+function canMark(s) {
+  if (!s) return true;
+  if (/(^|[^\\])(\\\\)*[%&#]/.test(s) || /\\\\|\\[()[\]]/.test(s) || /^[{[]/.test(s)) return false;
+  if (/\\(begin|end|verb|item|(sub)*section|chapter|part|paragraph|label|input|include|includegraphics|documentclass|usepackage|(re|provide)?newcommand|def|caption|left|right|ldadd|lddel|hline|bibliography\w*)(?![a-zA-Z])/.test(s)) return false;
+  let d = 0, dollars = 0;
+  for (let k = 0; k < s.length; k++) { if (s[k] === '\\') { if (++k >= s.length) return false; continue; } if (s[k] === '{') d++; if (s[k] === '}' && --d < 0) return false; if (s[k] === '$') dollars++; }
+  return d === 0 && dollars % 2 === 0;
+}
+const inVerbatim = (c, pos) => { let open = false; for (const m of c.slice(0, pos).matchAll(RV_VERB)) open = m[1] === 'begin'; return open; };
+function canMarkAt(c, a, b, add) {
+  const before = c.slice(0, a), start = before.search(/\n[ \t]*\n(?![\s\S]*\n[ \t]*\n)/) + 1, para = before.slice(start), next = c[b] || '';
+  if (/[_^]\s*$/.test(before) || /(^|[^\\])(\\\\)*\\$/.test(before)) return false;
+  if (/\\[a-zA-Z]+$/.test(before) && /[a-zA-Z]/.test(c[a] || '') && b > a) return false;
+  for (const s of [c.slice(a, b), add]) if (/\\[a-zA-Z]+$/.test(s) && (/[{[]/.test(next) || (s !== add && /[a-zA-Z]/.test(next)))) return false;
+  if (a === b && /\\[a-zA-Z]+\*?$/.test(before) && /[a-zA-Z{[]/.test(next)) return false;
+  if (/\\[a-zA-Z]+\*?\s*(\{[^{}]*\})*\[[^\]]*$/.test(para)) return false;
+  const open = [];
+  for (let k = 0; k < para.length; k++) { if (para[k] === '\\') { k++; continue; } if (para[k] === '{') open.push(k); if (para[k] === '}') open.pop(); }
+  return open.every(k => { const m = para.slice(0, k).match(/\\([a-zA-Z]+)\*?\s*(?:\[[^\]]*\]|\{[^{}]*\})*\s*$/); return !m || RV_INSIDE.has(m[1]); });
+}
+// Mark only the words that differ. If a changed piece isn't safe alone, mark the whole selection; '' means it can't be marked.
+function suggestion(c, a, b, oldT, newT) {
+  const wrap = (o, n) => (o ? '\\lddel{' + o + '}' : '') + (n ? '\\ldadd{' + n + '}' : '');
+  const segs = [];
+  let cur = null;
+  const ops = diffList(oldT.split(/(\s+)/).filter(Boolean), newT.split(/(\s+)/).filter(Boolean));
+  ops.forEach(([k, v], i) => {
+    const bridge = k === '=' && !v.trim() && cur && ops[i + 1] && ops[i + 1][0] !== '=';
+    if (k === '=' && !bridge) { segs.push({same: v}); cur = null; return; }
+    if (!cur) segs.push(cur = {o: '', n: ''});
+    if (k !== '+') cur.o += v;
+    if (k !== '-') cur.n += v;
+  });
+  let at = a, out = '', ok = true;
+  for (const s of segs) {
+    if (s.same !== undefined) { out += s.same; at += s.same.length; continue; }
+    if (!canMark(s.o) || !canMark(s.n) || !canMarkAt(c, at, at + s.o.length, s.n)) { ok = false; break; }
+    out += wrap(s.o, s.n); at += s.o.length;
+  }
+  if (ok) return out;
+  return canMark(oldT) && canMark(newT) && canMarkAt(c, a, b, newT) ? wrap(oldT, newT) : '';
+}
+
+let rvAt = null;
+async function openReview() {
+  closePops();
+  $('rvwarn').hidden = prefs.review; $('rvform').hidden = !prefs.review;
+  $('rvtitle').textContent = prefs.review ? 'Comment or suggest a change' : 'Turn on comments and suggestions?';
+  if (!prefs.review) { $('rvbox').hidden = false; $('rvon').focus(); return; }
+  if (!current || !/\.tex$/i.test(current)) { $('rvbox').hidden = true; setStatus('Open a .tex file first.'); return; }
+  const from = cm.getCursor('from'), to = cm.getCursor('to'), text = cm.getRange(from, to);
+  rvAt = {file: current, root, from, to, text};
+  $('rvquote').textContent = text || 'Line ' + (from.line + 1) + (cm.getLine(from.line).trim() ? ': ' + cm.getLine(from.line).trim().slice(0, 140) : '');
+  $('rvnewlabel').textContent = text ? 'Suggested wording (edit it to suggest a change)' : 'Suggest adding this at the cursor (optional)';
+  $('rvtext').value = ''; $('rvnew').value = text; $('rvmsg').textContent = '';
+  $('rvbox').hidden = false; $('rvtext').focus();
+  $('rvname').value = load('ld.me', '');
+  if (!$('rvname').value) { const r = await sh('git config --global --get user.name', {timeout: 10000}); if (r.code === 0 && !$('rvname').value) $('rvname').value = r.stdout.trim(); }
+}
+$('rvform').onsubmit = async e => {
+  e.preventDefault();
+  if (rvBusy) return;
+  const say = t => { $('rvmsg').textContent = t; }, w = rvAt, one = t => t.replace(/\s+/g, ' ').trim();
+  const note = one($('rvtext').value), next = norm($('rvnew').value), who = one($('rvname').value).replace(/[(),]/g, ''), change = next !== w.text;
+  say('');
+  if (!note && !change) { say('Write a comment, or edit the wording.'); return; }
+  const same = () => current === w.file && root === w.root && cm.getRange(w.from, w.to) === w.text;
+  if (!same()) { say('This text changed while the box was open. Close it and select the text again.'); return; }
+  const c = stripComments(cm.getValue()), a = cm.indexFromPos(w.from), b = cm.indexFromPos(w.to);
+  if (inVerbatim(c, a) || inVerbatim(c, b)) { say('This is inside a code or drawing block, where comments and suggestions would show up as text.'); return; }
+  let marked = '';
+  if (change) {
+    const s = c.indexOf('\\begin{document}'), z = c.indexOf('\\end{document}');
+    if (!mainFile) { say('This project has no main .tex file, so suggestions can’t be shown.'); return; }
+    if ((s >= 0 && a < s + 16) || (z >= 0 && b > z) || (current === mainFile && s < 0)) { say('Suggestions only work in the text of the paper, after \\begin{document}. You can leave a comment here instead.'); return; }
+    marked = suggestion(c, a, b, w.text, next);
+    if (!marked) { say('LaTeX can’t show this as a suggestion, because it includes code such as a table row, a label or part of a command. Select only the words, or leave a comment.'); return; }
+  }
+  if (who) save('ld.me', who);
+  const d = new Date(), day = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const on = one(w.text).replace(/"/g, '');
+  $('rvbox').hidden = true;
+  await rvDo(async () => {
+    if (change && mainFile !== current && !hasDefs(textOf(mainFile))) await inFile(mainFile, addDefs);
+    if (!same()) throw Error('The text changed, so nothing was added. Select it and try again.');
+    cm.operation(() => {
+      if (change) cm.replaceRange(marked, w.from, w.to);
+      if (note) cm.replaceRange('%% COMMENT (' + [who, day].filter(Boolean).join(', ') + ')' + (on ? ' on "' + (on.length > 60 ? on.slice(0, 60) + '…' : on) + '"' : '') + ': ' + note + '\n', {line: w.from.line, ch: 0});
+      if (change && mainFile === current) addDefs();
+    });
+    setStatus([note && 'Comment', change && 'Suggestion'].filter(Boolean).join(' and ').replace(' and S', ' and s') + ' added.' + (olLinked ? ' Sync Overleaf to share it.' : ''));
+  });
+  cm.focus();
+};
+$('tabReview').onclick = () => showReview();
+$('rvon').onclick = () => { prefs.review = true; keepPrefs(); $('p-review').checked = true; renderReview(); openReview(); };
+$('p-review').onchange = () => {
+  if ($('p-review').checked) { $('p-review').checked = false; openReview(); return; }
+  prefs.review = false; keepPrefs(); renderReview();
+};
+
 // ---------- settings, layout, help ----------
-const prefs = Object.assign({spell: true, live: false, theme: 'auto', size: 13.5, view: 'both', side: true}, load('ld.prefs', {}));
+const prefs = Object.assign({spell: true, live: false, theme: 'auto', size: 13.5, view: 'both', side: true, review: false}, load('ld.prefs', {}));
 const keepPrefs = () => save('ld.prefs', prefs);
 function applyPrefs() {
   if (prefs.theme === 'auto') { if (document.documentElement.dataset.mine) { delete document.documentElement.dataset.theme; delete document.documentElement.dataset.mine; } }
@@ -3199,6 +3459,7 @@ function applyPrefs() {
 for (const k of ['spell', 'live']) { $('p-' + k).checked = prefs[k]; $('p-' + k).onchange = () => { prefs[k] = $('p-' + k).checked; keepPrefs(); if (k === 'spell') { spellOff = false; $('spellnote').hidden = true; spell(); } }; }
 $('p-theme').value = prefs.theme; $('p-theme').onchange = () => { prefs.theme = $('p-theme').value; keepPrefs(); applyPrefs(); };
 const resize = d => { prefs.size = Math.min(24, Math.max(10, prefs.size + d)); keepPrefs(); applyPrefs(); };
+$('p-review').checked = prefs.review;
 $('sizeup').onclick = () => resize(1); $('sizedn').onclick = () => resize(-1);
 function setView(v) {
   $('app').dataset.view = prefs.view = v; keepPrefs();
@@ -3274,7 +3535,7 @@ async function boot() {
     if (!last) { setStatus('Ready. Click ＋ Add under Projects to start.'); scanProjects(); }
     D.Menu.setApplicationMenu([
       {role: 'editMenu'},
-      {label: 'LaTeX', submenu: ['save', 'compile', 'forward', 'nexterr', '', 'cite', 'check', 'history', '', 'savepdf', 'arxiv', 'sync'].map(menuItem)},
+      {label: 'LaTeX', submenu: ['save', 'compile', 'forward', 'nexterr', '', 'cite', 'review', 'check', 'history', '', 'savepdf', 'arxiv', 'sync'].map(menuItem)},
       {label: 'Go', submenu: ['palette', 'searchall', 'find', 'pdffind', '', 'both', 'editor', 'pdf', 'side', '', 'settings', 'help'].map(menuItem)}
     ]).catch(() => {});
   };
