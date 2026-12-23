@@ -149,29 +149,25 @@
   // Works like the ask function pages get inside Claude, plus "setup" for the key. The key only ever travels to the server.
   const orThrow = r => { if (r?.code) throw r; return r; };
   let jobs = 0;
-  // The AI is the person's choice: Claude with their own API key, or OpenAI with their own ChatGPT plan.
+  // The AI is the person's choice: Claude or OpenAI, each with their own API key.
   const ais = ['claude', 'openai'];
   let ai = ais.includes(localStorage.getItem('ld.ai')) ? localStorage.getItem('ld.ai') : 'claude';
-  async function stoppable(op, args, signal) {
+  async function sample(prompt, {signal, onText} = {}) {
     if (signal?.aborted) throw {code: 'cancelled', message: ''};
     const job = Date.now() + '-' + ++jobs, stop = () => { call('aiStop', {job}).catch(() => {}); };
     signal?.addEventListener('abort', stop);
     try {
       const gone = new Promise((_, no) => signal?.addEventListener('abort', () => no({code: 'cancelled', message: ''})));
-      return orThrow(await Promise.race([call(op, {...args, job}), gone]));
+      const r = orThrow(await Promise.race([call(ai + 'Ask', {prompt, job}), gone]));
+      onText?.({text: r.text, delta: r.text});
+      return r;
     } finally { signal?.removeEventListener('abort', stop); }
-  }
-  async function sample(prompt, {signal, onText} = {}) {
-    const r = await stoppable(ai + 'Ask', {prompt}, signal);
-    onText?.({text: r.text, delta: r.text});
-    return r;
   }
   sample.setup = {
     get ai() { return ai; },
     choose: id => { if (ais.includes(id)) { ai = id; localStorage.setItem('ld.ai', id); } },
     saved: async () => orThrow(await call(ai + 'Saved')).saved,
-    save: async key => { orThrow(await call('claudeSave', {key})); },
-    signIn: async signal => { await stoppable('openaiSignIn', {}, signal); },
+    save: async key => { orThrow(await call(ai + 'Save', {key})); },
     forget: async () => orThrow(await call(ai + 'Forget'))
   };
 
