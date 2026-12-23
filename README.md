@@ -9,7 +9,7 @@ A LaTeX editor that runs on your own Mac. Edit, compile and see the PDF side by 
 > latex-desk
 > ```
 
-![LaTeX Desk with a sample paper open](https://raw.githubusercontent.com/arinavsar-1/LaTeX-Desk/main/docs/screenshot.png?v=2)
+![LaTeX Desk with a sample paper open](https://raw.githubusercontent.com/arinavsar-1/LaTeX-Desk/main/docs/screenshot.png)
 
 - **Write:** autocomplete for citations, references and commands, spelling, find and replace, and an outline.
 - **Compile:** uses your own TeX installation, recompiles when a figure changes, and explains common errors in plain words.
@@ -81,11 +81,11 @@ Select some text and choose **Comment or suggest** in the ••• menu, or pre
 
 The button is at the top left of the window, in the same row as Recompile. You can also press ⌘⇧C.
 
-<img src="https://raw.githubusercontent.com/arinavsar-1/LaTeX-Desk/main/docs/find-citation-toolbar.png?v=2" width="100%" alt="The LaTeX Desk window. In the toolbar, from the left: a sidebar button, Recompile, the robot button, then Find citation, outlined in red">
+<img src="https://raw.githubusercontent.com/arinavsar-1/LaTeX-Desk/main/docs/find-citation-toolbar.png" width="100%" alt="The LaTeX Desk window. In the toolbar, from the left: a sidebar button, Recompile, the robot button, then Find citation, outlined in red">
 
 It opens this window:
 
-<img src="https://raw.githubusercontent.com/arinavsar-1/LaTeX-Desk/main/docs/find-citation.png?v=2" width="600" alt="Find citation showing Discovery of a shell around Alpha Lyrae (Aumann et al. 1984), with its BibTeX ready to add">
+<img src="https://raw.githubusercontent.com/arinavsar-1/LaTeX-Desk/main/docs/find-citation.png" width="600" alt="Find citation showing Discovery of a shell around Alpha Lyrae (Aumann et al. 1984), with its BibTeX ready to add">
 
 1. Click **Find citation**, type a title, author or year, and press Return. You can also paste a DOI, an arXiv link or BibTeX.
 2. Pick the paper, and choose the name you want to use in `\cite{}`.
@@ -105,7 +105,7 @@ This is new, and searching with a real SciX token hasn't been confirmed yet. Che
 
 The 🤖 button is at the top left of the window, next to Recompile.
 
-<img src="https://raw.githubusercontent.com/arinavsar-1/LaTeX-Desk/main/docs/ask-button.png?v=2" width="100%" alt="The LaTeX Desk window with a sample paper open. The robot button, to the right of Recompile, is outlined in red">
+<img src="https://raw.githubusercontent.com/arinavsar-1/LaTeX-Desk/main/docs/robot-button.png" width="100%" alt="The LaTeX Desk window with a sample paper open. The robot button, to the right of Recompile, is outlined in red">
 
 Click it, and paste an [Anthropic API key](https://platform.claude.com/settings/keys). Then ask a question, or leave the box empty to have the paper's errors fixed.
 
