@@ -10,7 +10,7 @@ import urllib.request
 import webbrowser
 from pathlib import Path
 
-from . import __version__
+from . import __version__, openai
 from .server import HOST, DeskServer
 from .tex import find_tex
 
@@ -108,6 +108,7 @@ def main(argv=None):
             print("Open this link: " + url)
         return
 
+    threading.Thread(target=openai.remove_old_sign_in, daemon=True).start()
     port = server.server_address[1]
     state = state_file(port)
     write_state(state, server.launch_secret)

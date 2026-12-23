@@ -19,7 +19,7 @@ A LaTeX editor that runs on your own Mac. Edit, compile and see the PDF side by 
 - **Organize:** sort projects into folders (it starts with Papers and Proposals), or remove one from the list and keep its files.
 - **Review:** comments and suggested changes, with Accept and Reject. This is off until you turn it on.
 - **Find citation:** search SciX (the new home of NASA ADS) for a paper, choose what to call it, and [add its BibTeX to your .bib file](#find-citation). A DOI or arXiv link works too.
-- **Ask Claude or OpenAI:** ask about your paper or have its LaTeX errors fixed, with your own Anthropic API key or your own ChatGPT Plus or Pro plan. You approve each change. Optional, and [use it with care](#ask-claude-or-openai).
+- **Ask Claude or OpenAI:** ask about your paper or have its LaTeX errors fixed, with your own Anthropic or OpenAI API key. You approve each change. Optional, and [use it with care](#ask-claude-or-openai).
 - **Your own AI agent:** papers are ordinary folders, so an agent such as Claude Code [can work on them too](#use-your-own-ai-agent).
 - **Overleaf:** two-way sync through Overleaf's Git access.
 
@@ -30,7 +30,7 @@ A LaTeX editor that runs on your own Mac. Edit, compile and see the PDF side by 
 - [MacTeX](https://www.tug.org/mactex/mactex-download.html), which does the compiling (a download of several GB). If it's missing, LaTeX Desk tells you when it opens and links to the download.
 - For Overleaf sync only: a project whose owner has a paid Overleaf plan, and your own [Overleaf Git token](https://docs.overleaf.com/integrations-and-add-ons/git-integration-and-github-synchronization/git-integration/git-integration-authentication-tokens).
 - For searching SciX only: a free [SciX token](https://scixplorer.org/user/settings/token) of your own.
-- For the 🤖 button only: your own Anthropic API key, which Anthropic bills you for, or a ChatGPT Plus or Pro plan.
+- For the 🤖 button only: your own Anthropic or OpenAI API key. That company bills you for what you use.
 - Optional: [pandoc](https://pandoc.org/installing.html), for better Word imports.
 
 ## Install
@@ -125,13 +125,12 @@ Click it, and choose Claude or OpenAI at the top of the window. Then ask a quest
 
 **With OpenAI**
 
-This is new, and hasn't been confirmed with a real ChatGPT account yet. It uses OpenAI's preview of [sign-in for open-source apps](https://developers.openai.com/siwc/token-sharing-open-source).
+This is new, and hasn't been confirmed with a real OpenAI key yet.
 
-- **Set up:** click **Continue with ChatGPT** and sign in on OpenAI's site, in your browser. LaTeX Desk never sees your password.
-- **Who pays:** it uses your own ChatGPT Plus or Pro plan and counts toward its limits. You can see and limit that in [ChatGPT's settings](https://chatgpt.com/settings/usage).
-- **What is kept:** your sign-in, an account number and a random ID for your Mac, in your Mac's Keychain. OpenAI also tells the app your name and email address, which it doesn't keep or use.
-- **Sign out** removes the sign-in from your Mac and cancels it at OpenAI.
-- Before you send unpublished work, check [OpenAI's data controls](https://help.openai.com/en/articles/7730893-data-controls-in-chatgpt).
+- **Set up:** paste an [OpenAI API key](https://platform.openai.com/api-keys). It is kept in your Mac's Keychain. **Forget key** removes it. Never share it.
+- **Who pays:** you do. OpenAI bills your API account for what you use, at its [API prices](https://developers.openai.com/api/docs/models/gpt-6.2-sol) for GPT-6.2 Sol. This is [separate from a ChatGPT plan](https://developers.openai.com/api/docs/quickstart).
+- **Your data:** what you send goes from your Mac to OpenAI. OpenAI says it [doesn't train on it](https://developers.openai.com/api/docs/guides/your-data) unless you opt in, and normally keeps logs for up to 30 days.
+- **If you signed in with ChatGPT in 0.8.0 or 0.9.0:** that is gone. The first start of this version cancels the sign-in at OpenAI and removes it from your Keychain. If you were offline then, or want to be sure, also disconnect LaTeX Desk in ChatGPT's settings, under Security and login.
 
 ### Use your own AI agent
 
