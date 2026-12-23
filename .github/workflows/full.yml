@@ -4,7 +4,11 @@ on:
     branches: [mac-app]
 jobs:
   keychain:
-    runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, macos-15]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     continue-on-error: true
     steps:
@@ -32,7 +36,7 @@ jobs:
         run: |
           curl -sS --max-time 30 -w '\n%{http_code}\n' -H 'Authorization: Bearer made-up' 'https://api.adsabs.harvard.edu/v1/search/query?q=dust&fl=bibcode&rows=1' | tail -c 300
   mactex:
-    runs-on: macos-15
+    runs-on: macos-latest
     timeout-minutes: 75
     continue-on-error: true
     steps:

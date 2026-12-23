@@ -19,7 +19,8 @@ A LaTeX editor that runs on your own Mac. Edit, compile and see the PDF side by 
 - **Organize:** sort projects into folders (it starts with Papers and Proposals), or remove one from the list and keep its files.
 - **Review:** comments and suggested changes, with Accept and Reject. This is off until you turn it on.
 - **Find citation:** search SciX (the new home of NASA ADS) for a paper, choose what to call it, and [add its BibTeX to your .bib file](#find-citation). A DOI or arXiv link works too.
-- **Ask Claude:** ask about your paper or have its LaTeX errors fixed, with your own Anthropic API key. You approve each change. Optional, and [use it with care](#ask-claude).
+- **Ask Claude or OpenAI:** ask about your paper or have its LaTeX errors fixed, with your own Anthropic API key or your own ChatGPT Plus or Pro plan. You approve each change. Optional, and [use it with care](#ask-claude-or-openai).
+- **Your own AI agent:** papers are ordinary folders, so an agent such as Claude Code [can work on them too](#use-your-own-ai-agent).
 - **Overleaf:** two-way sync through Overleaf's Git access.
 
 ## What you need
@@ -29,7 +30,7 @@ A LaTeX editor that runs on your own Mac. Edit, compile and see the PDF side by 
 - [MacTeX](https://www.tug.org/mactex/mactex-download.html), which does the compiling (a download of several GB). LaTeX Desk checks for it and helps you install it.
 - For Overleaf sync only: a project whose owner has a paid Overleaf plan, and your own [Overleaf Git token](https://docs.overleaf.com/integrations-and-add-ons/git-integration-and-github-synchronization/git-integration/git-integration-authentication-tokens).
 - For searching SciX only: a free [SciX token](https://scixplorer.org/user/settings/token) of your own.
-- For Ask Claude only: your own Anthropic API key, which Anthropic bills you for.
+- For the 🤖 button only: your own Anthropic API key, which Anthropic bills you for, or a ChatGPT Plus or Pro plan.
 - Optional: [pandoc](https://pandoc.org/installing.html), for better Word imports.
 
 ## Install
@@ -85,7 +86,7 @@ The button is at the top left of the window, in the same row as Recompile. You c
 
 It opens this window:
 
-<img src="https://raw.githubusercontent.com/arinavsar-1/LaTeX-Desk/main/docs/find-citation.png" width="600" alt="Find citation with a paper found and its BibTeX ready to add">
+<img src="https://raw.githubusercontent.com/arinavsar-1/LaTeX-Desk/main/docs/find-citation.png" width="600" alt="Find citation showing Discovery of a shell around Alpha Lyrae (Aumann et al. 1984), with its BibTeX ready to add">
 
 1. Click **Find citation**, type a title, author or year, and press Return. You can also paste a DOI, an arXiv link or BibTeX.
 2. Pick the paper, and choose the name you want to use in `\cite{}`.
@@ -97,19 +98,46 @@ This is new, and searching with a real SciX token hasn't been confirmed yet. Che
 
 ### Submission package
 
-**•••** → Submission package compiles a copy of your paper on its own and checks it against [arXiv's documented rules](https://info.arxiv.org/help/submit_tex.html). If it finds errors, it lists them and offers to fix what it can, in the copy only. LaTeX errors go to Claude, if you have set up Ask Claude and agree. You see each change, and your own files change only if you say so. Always look through the PDF arXiv makes before you submit.
+**•••** → Submission package compiles a copy of your paper on its own and checks it against [arXiv's documented rules](https://info.arxiv.org/help/submit_tex.html). If it finds errors, it lists them and offers to fix what it can, in the copy only. LaTeX errors go to Claude or OpenAI, whichever you have set up and chosen, and only if you agree. You see each change, and your own files change only if you say so. Always look through the PDF arXiv makes before you submit.
 
-### Ask Claude
+### Ask Claude or OpenAI
 
-> **Use with discretion.** Claude can make mistakes, and accidental deletions are possible. Read every change before you apply it.
+> **Use with discretion.** AI can make mistakes, and accidental deletions are possible. Read every change before you apply it.
 
-Click the 🤖 button next to Recompile, and paste an [Anthropic API key](https://platform.claude.com/settings/keys). Then ask a question, or leave the box empty to have the paper's errors fixed.
+The 🤖 button is at the top left of the window, next to Recompile.
 
+<img src="https://raw.githubusercontent.com/arinavsar-1/LaTeX-Desk/main/docs/robot-button.png" width="100%" alt="The LaTeX Desk window with a sample paper open. The robot button, to the right of Recompile, is outlined in red">
+
+Click it, and choose Claude or OpenAI at the top of the window. Then ask a question, or leave the box empty to have the paper's errors fixed.
+
+<img src="https://raw.githubusercontent.com/arinavsar-1/LaTeX-Desk/main/docs/ask-figure.png" width="100%" alt="A question about a figure that is called 2.1 in the text but 1 in its caption. Below it, an explanation, a proposed change to the figure's lines, and a button to apply it">
+
+<sub>The answer is an example made for the picture.</sub>
+
+- **What is sent:** nothing until you press **Ask** or **Fix problems**. Then the company you chose gets your question, the compiler's messages, the lines around your cursor and around each problem, the setup lines of your main file, your last three questions and answers and, when they matter, your citation keys, labels or file names. The whole paper is sent only if you tick that box. **See exactly what is sent** shows the full text first. Switching between the two starts a new conversation, so neither gets what you asked the other.
+- **Changes:** the AI can't edit your files by itself. You see each proposed change and apply the ones you want. Changes that remove a lot of text start unticked. **Undo** takes them back, and the earlier text is kept in Version history.
+
+**With Claude**
+
+- **Set up:** paste an [Anthropic API key](https://platform.claude.com/settings/keys). It is kept in your Mac's Keychain. **Forget key** removes it. Never share it.
 - **Who pays:** you do. Anthropic bills your API account for what you use, at its [API prices](https://platform.claude.com/docs/en/about-claude/pricing) for Claude Opus 5.6. This is separate from a Claude subscription, which can't be used here.
-- **What is sent:** nothing until you press **Ask** or **Fix problems**. Then Anthropic gets your question, the compiler's messages, the lines around your cursor and around each problem, the setup lines of your main file, your last three questions and answers and, when they matter, your citation keys, labels or file names. The whole paper is sent only if you tick that box. **See exactly what is sent** shows the full text first.
-- **Changes:** Claude can't edit your files by itself. You see each proposed change and apply the ones you want. Changes that remove a lot of text start unticked. **Undo** takes them back, and the earlier text is kept in Version history.
-- **Your key** is kept in your Mac's Keychain. **Forget key** removes it. Never share it.
 - Accounts with zero data retention can't use this model.
+
+**With OpenAI**
+
+This is new, and hasn't been confirmed with a real ChatGPT account yet. It uses OpenAI's preview of [sign-in for open-source apps](https://developers.openai.com/siwc/token-sharing-open-source).
+
+- **Set up:** click **Continue with ChatGPT** and sign in on OpenAI's site, in your browser. LaTeX Desk never sees your password.
+- **Who pays:** it uses your own ChatGPT Plus or Pro plan and counts toward its limits. You can see and limit that in [ChatGPT's settings](https://chatgpt.com/settings/usage).
+- **What is kept:** your sign-in, an account number and a random ID for your Mac, in your Mac's Keychain. OpenAI also tells the app your name and email address, which it doesn't keep or use.
+- **Sign out** removes the sign-in from your Mac and cancels it at OpenAI.
+- Before you send unpublished work, check [OpenAI's data controls](https://help.openai.com/en/articles/7730893-data-controls-in-chatgpt).
+
+### Use your own AI agent
+
+Each paper is an ordinary folder on your Mac, in `~/LaTeX`, so an agent you already use, such as Claude Code or Claude Cowork, can read and edit it. Give the agent only that paper's folder. It asks for permission through its own settings, not through LaTeX Desk. Its changes show up in LaTeX Desk within a few seconds. Wait until it is done before you edit the same file.
+
+> **Use with discretion.** Agents can make mistakes, make up facts and citations, and delete things by accident. Check every change. If the paper syncs with Overleaf automatically, the agent's changes go there too. While LaTeX Desk is open, Version history keeps the text from before an agent's changes, but not figures.
 
 ### Update or remove
 
@@ -132,18 +160,18 @@ LaTeX Desk reads and writes your files and runs LaTeX and Git, so it can do anyt
 - Its server listens only on your own computer (127.0.0.1).
 - Every request needs a secret that only the LaTeX Desk window has, so other websites open in your browser can't use it.
 - **iCloud backup is on by default.** If you use iCloud Drive, a copy of each open project is kept in its `LaTeX` folder. Turn it off under **•••** → Settings.
-- Nothing else is uploaded, except to Overleaf if you turn on sync, and to Anthropic when you use [Ask Claude](#ask-claude). Looking up a citation sends its DOI or arXiv ID to doi.org, and searching for one sends your search to SciX.
+- Nothing else is uploaded, except to Overleaf if you turn on sync, and to Anthropic or OpenAI when you use [the 🤖 button](#ask-claude-or-openai). Looking up a citation sends its DOI or arXiv ID to doi.org, and searching for one sends your search to SciX.
 - The PDF viewer has script execution turned off, which closes [CVE-2024-4367](https://github.com/advisories/GHSA-wgrm-67xf-hhpq).
 
 As with any LaTeX editor, only compile papers from people you trust.
 
 ## Status
 
-Beta, and made for macOS. On Linux it opens in a browser, without spelling, Ask Claude or a saved Overleaf token. It doesn't run on Windows.
+Beta, and made for macOS. On Linux it opens in a browser, without spelling, the 🤖 button or a saved Overleaf token. It doesn't run on Windows.
 
 To run the tests from a copy of this repository: `pip install -e .`, then `python -m unittest discover tests`.
 
-LaTeX Desk is not affiliated with Overleaf or Anthropic.
+LaTeX Desk is not affiliated with Overleaf, Anthropic or OpenAI.
 
 ## License
 
