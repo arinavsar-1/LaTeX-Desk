@@ -126,23 +126,20 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(cli.state_file(port).stat().st_mode & 0o777, 0o600)
         self.assertTrue(cli.running_url(port).startswith(self.server.origin + "/#launch="))
 
-    def test_stops_without_tex(self):
-        with mock.patch.object(tex, "find_tex", return_value=None), mock.patch.object(cli, "DeskServer") as started:
-            with self.assertRaises(SystemExit), mock.patch("builtins.print"):
-                cli.main(["--no-open"])
-            started.assert_not_called()
-
-    def test_offers_to_install_mactex(self):
-        def which(name, path=None):
-            return "/opt/homebrew/bin/brew" if name == "brew" else None
-
-        for answer, runs in (("", 1), ("n", 0)):
-            with mock.patch.object(tex.shutil, "which", which), mock.patch.object(tex.sys, "platform", "darwin"), \
-                 mock.patch.object(tex.sys, "stdin") as stdin, mock.patch("builtins.input", return_value=answer), \
-                 mock.patch("builtins.print"), mock.patch.object(tex.subprocess, "run") as run:
-                stdin.isatty.return_value = True
-                self.assertFalse(tex.require_tex())
-                self.assertEqual(run.call_count, runs)
+    def test_without_tex(self):
+        # On a Mac the window opens and asks for MacTeX. Elsewhere the command stops and says what to install.
+        for platform, opens in (("darwin", True), ("linux", False)):
+            with mock.patch.object(tex.shutil, "which", return_value=None), mock.patch.object(tex.sys, "platform", platform), \
+                 mock.patch.object(cli, "open_app", return_value=True) as app, mock.patch.object(cli, "DeskServer") as started:
+                self.assertEqual(self.api("needsMacTeX"), (200, b'{"value": true}' if opens else b'{"value": false}'))
+                if opens:
+                    cli.main([])
+                else:
+                    self.assertRaises(SystemExit, cli.main, [])
+                self.assertEqual(app.called, opens)
+                started.assert_not_called()
+        with mock.patch.object(tex.shutil, "which", return_value="/Library/TeX/texbin/latexmk"), mock.patch.object(tex.sys, "platform", "darwin"):
+            self.assertEqual(self.api("needsMacTeX"), (200, b'{"value": false}'))
 
 
 if __name__ == "__main__":

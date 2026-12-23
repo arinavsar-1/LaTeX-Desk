@@ -27,10 +27,10 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import ai, claude, files, openai
+from . import ai, claude, files, openai, tex
 
 HOST = "127.0.0.1"
-OPERATIONS = {**files.OPERATIONS, **ai.OPERATIONS, **claude.OPERATIONS, **openai.OPERATIONS}
+OPERATIONS = {**files.OPERATIONS, **ai.OPERATIONS, **claude.OPERATIONS, **openai.OPERATIONS, **tex.OPERATIONS}
 WEB = Path(__file__).parent / "web"
 TYPES = {".html": "text/html", ".js": "text/javascript", ".css": "text/css"}
 MAX_BODY = 512 * 1024 * 1024
