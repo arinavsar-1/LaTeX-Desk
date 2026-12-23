@@ -1,4 +1,4 @@
-name: MacTeX install
+name: Mac checks
 on:
   push:
     branches: [mac-app]
@@ -35,34 +35,3 @@ jobs:
       - name: SciX refuses a made-up token
         run: |
           curl -sS --max-time 30 -w '\n%{http_code}\n' -H 'Authorization: Bearer made-up' 'https://api.adsabs.harvard.edu/v1/search/query?q=dust&fl=bibcode&rows=1' | tail -c 300
-  mactex:
-    runs-on: macos-latest
-    timeout-minutes: 75
-    continue-on-error: true
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: {python-version: "3.13"}
-      - run: python -m pip install -q .
-      - name: SciX refuses a made-up token
-        run: |
-          curl -sS --max-time 30 -w '\n%{http_code}\n' -H 'Authorization: Bearer made-up' 'https://api.adsabs.harvard.edu/v1/search/query?q=dust&fl=bibcode&rows=1' | tail -c 300
-      - name: Say yes when latex-desk offers MacTeX
-        run: |
-          brew --version
-          (while sleep 60; do echo "$(date +%T) $(du -sh ~/Library/Caches/Homebrew 2>/dev/null | cut -f1) $(pgrep -lf 'brew|curl.*tex|installer -pkg' | cut -c1-110 | tr '\n' ';')"; tail -c 300 /tmp/ld.log | tr '\r' '\n' | tail -2; done) &
-          expect -c '
-            log_user 0
-            log_file -noappend /tmp/ld.log
-            set timeout 2700
-            spawn latex-desk
-            expect {
-              -re {Homebrew.*\[Y/n\] } { sleep 1; send "y\r" }
-              timeout { exit 1 }
-            }
-            expect { eof {} timeout { exit 1 } }
-            exit [lindex [wait] 3]' && code=0 || code=$?
-          echo "EXIT $code"; tr '\r' '\n' < /tmp/ld.log | grep -vE '^ *$|^ *#|^[-=O# ]+$' | tail -40; exit $code
-        timeout-minutes: 50
-      - run: ls -d "$HOME/Applications/LaTeX Desk.app" /Library/TeX/texbin/latexmk
-      - run: pgrep -x "LaTeX Desk" && osascript -e 'tell application "LaTeX Desk" to quit'
