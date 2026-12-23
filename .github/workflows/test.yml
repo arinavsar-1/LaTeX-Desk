@@ -31,8 +31,10 @@ jobs:
           python-version: "3.13"
       - run: python -m pip install .
       - run: python -m unittest discover tests
-      - name: Stops when TeX is missing
-        run: "! latex-desk < /dev/null"
+      - name: Asks for MacTeX when TeX is missing
+        run: |
+          mkdir -p shots; latex-desk; sleep 12; screencapture -x shots/0-no-tex.png
+          osascript -e 'tell application "LaTeX Desk" to quit'; sleep 3; ! pgrep -x "LaTeX Desk"
       - name: Install a small TeX
         run: brew install --cask basictex
       - name: Open the app and use it

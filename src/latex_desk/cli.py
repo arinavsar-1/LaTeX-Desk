@@ -12,7 +12,7 @@ from pathlib import Path
 
 from . import __version__
 from .server import HOST, DeskServer
-from .tex import require_tex
+from .tex import find_tex
 
 # A fixed port, because browsers keep the page's settings per address.
 PORT = 47823
@@ -89,8 +89,9 @@ def main(argv=None):
 
     if os.name != "posix":
         sys.exit("LaTeX Desk is made for macOS and doesn't run on Windows.")
-    if not (a.for_app or a.skip_tex_check) and not require_tex():
-        sys.exit(1)
+    # On a Mac, the page itself asks for MacTeX if it's missing.
+    if sys.platform != "darwin" and not a.skip_tex_check and not find_tex():
+        sys.exit("LaTeX Desk needs TeX Live with latexmk. Install it, then run latex-desk again.")
     if sys.platform == "darwin" and not (a.tab or a.no_open or a.for_app) and open_app():
         return
     try:

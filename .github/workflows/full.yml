@@ -2,36 +2,19 @@ name: Mac checks
 on:
   push:
     branches: [mac-app]
+permissions:
+  contents: read
 jobs:
-  keychain:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-latest, macos-15]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
+  popup:
+    runs-on: macos-latest
+    timeout-minutes: 8
     continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.13"}
       - run: python -m pip install -q .
-      - run: python tests/mac_keychain.py
-      - run: python -m unittest tests.test_openai tests.test_claude 2>&1 | tail -5 || python -m unittest discover tests 2>&1 | tail -5
-      - name: OpenAI answers
-        run: |
-          python - <<'P'
-          import json
-          from latex_desk import ai, openai
-          for path in (".well-known/openid-configuration", ".well-known/jwks.json"):
-              with ai.connect(openai.AUTH + path, {}, None, openai._auth_refused) as a:
-                  d = json.loads(a.read())
-              print(path, {k: d[k] for k in ("issuer", "jwks_uri", "revocation_endpoint", "token_endpoint", "authorization_endpoint", "id_token_signing_alg_values_supported") if k in d} or [(k.get("kty"), k.get("alg")) for k in d["keys"]])
-          try:
-              openai._post("api/accounts/oauth/token", grant_type="refresh_token", client_id="made-up", refresh_token="made-up", resource=openai.API)
-          except openai.Failed as e:
-              print("a made-up sign-in is refused:", e.answer)
-          P
-      - name: SciX refuses a made-up token
-        run: |
-          curl -sS --max-time 30 -w '\n%{http_code}\n' -H 'Authorization: Bearer made-up' 'https://api.adsabs.harvard.edu/v1/search/query?q=dust&fl=bibcode&rows=1' | tail -c 300
+      - run: |
+          latex-desk; sleep 12; screencapture -x /tmp/a.png
+          sips -Z 1000 -s format jpeg -s formatOptions 45 /tmp/a.png --out /tmp/a.jpg >/dev/null
+          echo "SHOT $(base64 -i /tmp/a.jpg | tr -d '\n')"

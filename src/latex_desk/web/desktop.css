@@ -6,3 +6,8 @@ body #titlebar{display:none}
 #deskmenu button:disabled{color:var(--mute);cursor:default}
 #deskmenu hr{margin:5px 8px;border:0;border-top:1px solid var(--line)}
 #deskmenu .sub{padding-left:14px}
+#mactex{outline:0}
+#mactex .box{width:min(460px,100%);font-size:14px}
+#mactex p{margin:14px 16px 0;line-height:1.5}
+#mactex .row{display:flex;align-items:center;gap:8px;padding:16px}
+#mactex a{background:var(--acc);color:#fff;font-weight:600;text-decoration:none;border-radius:7px;padding:7px 12px}

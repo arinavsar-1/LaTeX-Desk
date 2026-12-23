@@ -175,7 +175,26 @@
     forget: async () => orThrow(await call(ai + 'Forget'))
   };
 
+  // ---------- MacTeX, if it's missing (tex.py) ----------
+  async function askForMacTeX() {
+    if (!(await call('needsMacTeX'))) return;
+    if (document.readyState === 'loading') await new Promise(r => addEventListener('DOMContentLoaded', r, {once: true}));
+    const box = document.createElement('div');
+    box.id = 'mactex'; box.className = 'modal'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Download MacTeX');
+    box.innerHTML = `<div class="box"><div class="bar"><h3>Download MacTeX to use LaTeX Desk</h3></div>
+      <p>LaTeX Desk uses MacTeX to turn your papers into PDFs, and it isn’t on this Mac yet. It’s free, and a download of several GB.</p>
+      <p>Open the file you download and follow its steps. Then come back here.</p>
+      <div class="row"><a class="go" href="https://www.tug.org/mactex/mactex-download.html" target="_blank" rel="noopener">Go to the download page</a><button type="button">Not now</button></div></div>`;
+    const done = () => { box.remove(); removeEventListener('focus', look); removeEventListener('keydown', esc, true); };
+    const look = async () => { if (!(await call('needsMacTeX').catch(() => true))) done(); }; // installed in the meantime
+    const esc = e => { if (e.key === 'Escape') { e.stopImmediatePropagation(); done(); } };
+    box.querySelector('button').onclick = done;
+    addEventListener('focus', look); addEventListener('keydown', esc, true);
+    document.body.append(box); box.tabIndex = -1; box.focus();
+  }
+
   const ready = signIn();
+  ready.then(ok => { if (ok) askForMacTeX().catch(() => {}); });
   window.claude = {use: async name => {
     if (!(await ready)) return null;
     if (name === 'desktop') return desktop;

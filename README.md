@@ -27,7 +27,7 @@ A LaTeX editor that runs on your own Mac. Edit, compile and see the PDF side by 
 
 - A Mac with macOS 12 or newer and Safari 17.5 or newer (both come with macOS updates), and Python 3.9 or newer.
 - Apple's command line tools: `xcode-select --install`
-- [MacTeX](https://www.tug.org/mactex/mactex-download.html), which does the compiling (a download of several GB). LaTeX Desk checks for it and helps you install it.
+- [MacTeX](https://www.tug.org/mactex/mactex-download.html), which does the compiling (a download of several GB). If it's missing, LaTeX Desk tells you when it opens and links to the download.
 - For Overleaf sync only: a project whose owner has a paid Overleaf plan, and your own [Overleaf Git token](https://docs.overleaf.com/integrations-and-add-ons/git-integration-and-github-synchronization/git-integration/git-integration-authentication-tokens).
 - For searching SciX only: a free [SciX token](https://scixplorer.org/user/settings/token) of your own.
 - For the 🤖 button only: your own Anthropic API key, which Anthropic bills you for, or a ChatGPT Plus or Pro plan.
@@ -42,9 +42,9 @@ python3 -m pip install git+https://github.com/arinavsar-1/LaTeX-Desk.git
 latex-desk
 ```
 
-The second command checks for MacTeX, puts **LaTeX Desk** in the Applications folder in your home folder, and opens it. After that, open it like any other app, from Spotlight, Finder or the Dock.
+The second command puts **LaTeX Desk** in the Applications folder in your home folder, and opens it. After that, open it like any other app, from Spotlight, Finder or the Dock.
 
-pip can't install MacTeX itself. If it's missing, `latex-desk` offers to install it with [Homebrew](https://brew.sh), or opens the download page if you don't have Homebrew. The app opens once MacTeX is there.
+pip can't install MacTeX itself. If it's missing, a pop-up in the app links to the [download page](https://www.tug.org/mactex/mactex-download.html). You can open the app without it, but papers won't compile until it's installed.
 
 If pip says the environment is "externally managed" (common with Homebrew's Python), give LaTeX Desk its own environment instead:
 
