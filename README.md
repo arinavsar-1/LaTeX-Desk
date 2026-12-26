@@ -65,7 +65,7 @@ To use a browser instead of the app, run `latex-desk --tab`. `latex-desk --help`
 
 ### Night mode, styles and editor colors
 
-These are under **•••** → Settings, and change right away. They work in any combination.
+These are in Settings (**LaTeX Desk** → Settings… in the menu bar, **•••** → Settings, or ⌘,), and change right away. They work in any combination.
 
 - **Night mode:** Off, On, or Same as this Mac. You can also type "night" in the search box at the top.
 - **Interface style:** LaTeX Desk's own look, or one of eight drawn in the manner of its time. Each has a day and a night version.

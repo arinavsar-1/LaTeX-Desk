@@ -26,6 +26,10 @@ sleep 4; shot 1-open
 osascript -e 'tell application "System Events" to tell process "LaTeX Desk" to get {position, size} of window 1' || true
 osascript -e 'tell application "System Events" to tell process "LaTeX Desk" to get name of menu bar items of menu bar 1' || true
 
+osascript -e 'tell application "System Events" to tell process "LaTeX Desk" to click menu item "Settings…" of menu 1 of menu bar item "LaTeX Desk" of menu bar 1' || fail "Settings is in the LaTeX Desk menu"
+echo "ok   Settings in the menu bar"; sleep 1; shot 1b-settings
+osascript -e 'tell application "System Events" to key code 53'
+
 before=$(stat -f %m "$APP/Contents/Info.plist")
 latex-desk
 [ "$before" = "$(stat -f %m "$APP/Contents/Info.plist")" ] || fail "second start keeps the app"
