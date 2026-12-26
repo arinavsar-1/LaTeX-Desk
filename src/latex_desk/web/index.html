@@ -4425,9 +4425,17 @@ $('p-review').onchange = () => {
 const prefs = Object.assign({spell: true, live: false, theme: 'auto', ui: '', editor: '', size: 13.5, view: 'both', side: true, review: false}, load('ld.prefs', {}));
 const keepPrefs = () => save('ld.prefs', prefs);
 let drawnUi = '';
+// Styles have scroll bars of different widths. The editor measures them once, and Safari keeps the old ones until
+// the box is laid out again, so do both over. Otherwise the ends of lines can be cut off.
+function remeasureBars() {
+  const box = cm.display.scroller;
+  box.style.setProperty('overflow', 'hidden', 'important'); void box.offsetWidth; box.style.removeProperty('overflow');
+  cm.display.scrollbarsClipped = false;
+  cm.setOption('scrollbarStyle', 'null'); cm.setOption('scrollbarStyle', 'native');
+}
 function applyPrefs() {
   ldLook(prefs);
-  if (drawnUi !== prefs.ui) { drawnUi = prefs.ui; cm.setOption('scrollbarStyle', 'null'); cm.setOption('scrollbarStyle', 'native'); } // styles have scroll bars of different widths, which the editor measures once
+  if (drawnUi !== prefs.ui) { drawnUi = prefs.ui; remeasureBars(); }
   cm.getWrapperElement().style.fontSize = prefs.size + 'px'; cm.refresh();
   $('sizeval').textContent = prefs.size + ' px';
 }
