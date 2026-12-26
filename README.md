@@ -12,11 +12,13 @@ A LaTeX editor that runs on your own Mac. Edit, compile and see the PDF side by 
 ![LaTeX Desk with a sample paper open](https://raw.githubusercontent.com/arinavsar-1/LaTeX-Desk/main/docs/screenshot.png)
 
 - **Write:** autocomplete for citations, references and commands, spelling, find and replace, and an outline.
-- **Compile:** uses your own TeX installation, recompiles when a figure changes, and explains common errors in plain words.
+- **Compile:** uses your own TeX installation, recompiles when a figure changes, and shows the first error above the PDF in plain words, with a button that takes you to it.
 - **Jump** between a line in the source and the same place in the PDF.
 - **Go back:** version history, with a PDF that marks what changed.
 - **Finish:** checks for missing references and repeated words, and packs a .zip for a journal or arXiv, [checked against arXiv's rules](#submission-package).
 - **Organize:** sort projects into folders (it starts with Papers and Proposals), or remove one from the list and keep its files.
+- **Rename or move files:** double-click a file to rename it, or drag it onto a folder. LaTeX Desk offers to update the lines of your paper that use the old name.
+- **Pick up where you left off:** each paper reopens with the same tabs, line and PDF page.
 - **Review:** comments and suggested changes, with Accept and Reject. This is off until you turn it on.
 - **Find citation:** search SciX (the new home of NASA ADS) for a paper, choose what to call it, and [add its BibTeX to your .bib file](#find-citation). A DOI or arXiv link works too.
 - **Ask Claude or OpenAI:** ask about your paper or have its LaTeX errors fixed, with your own Anthropic or OpenAI API key. You approve each change. Optional, and [use it with care](#ask-claude-or-openai).
@@ -59,7 +61,7 @@ If `latex-desk` isn't found after installing, use `python3 -m latex_desk`.
 
 ## Use
 
-Click **＋ Add** under Projects to start. Keep your papers in a folder called `LaTeX` in your home folder, because macOS can block access to Documents, Desktop, Downloads and iCloud.
+The start screen offers a new paper, an Overleaf project, a folder you already have, or a .zip or Word file. Later, use **＋ Add** under Projects. Keep your papers in a folder called `LaTeX` in your home folder, because macOS can block access to Documents, Desktop, Downloads and iCloud.
 
 To use a browser instead of the app, run `latex-desk --tab`. `latex-desk --help` lists the other options.
 

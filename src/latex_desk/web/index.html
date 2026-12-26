@@ -91,6 +91,7 @@ label.chk{display:flex;align-items:center;gap:5px;font-size:13px;color:var(--mut
   </span>
 </header>
 <div id="morepanel" class="pop" hidden></div>
+<div id="filepanel" class="pop" hidden></div>
 <div id="inspanel" class="pop" hidden><div id="inslist"></div></div>
 <div id="setpanel" class="pop" hidden>
   <label class="set"><span>LaTeX engine</span><select id="engine"><option value="pdf">pdfLaTeX</option><option value="xelatex">XeLaTeX</option><option value="lualatex">LuaLaTeX</option></select></label>
@@ -121,6 +122,16 @@ kbd{font:12px/1 var(--ui,-apple-system,system-ui,sans-serif);color:var(--mute);m
 footer{display:flex;gap:16px;align-items:center;padding:4px 12px;border-top:1px solid var(--line);background:var(--panel);font-size:12px;color:var(--mute);white-space:nowrap}
 #status{flex:1;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
 [hidden]{display:none!important}
+#status.bad{color:var(--err);font-weight:600}
+#start{display:none}
+body.nopaper main{grid-template-columns:0 minmax(0,1fr) 0 0 var(--pw,200px)}
+body.nopaper main>:is(aside:first-child,#editorPane,#split,#pdfPane),body.nopaper :is(#sidebtn,#compile,#askbtn,#findcite,#olgroup){display:none}
+body.nopaper #projPane{grid-column:5}
+body.nopaper #start{display:grid;grid-column:1/5;grid-row:1;place-content:center;justify-items:center;gap:10px;padding:24px;overflow:auto;background:var(--bg)}
+body.nopaper #addpanel{right:auto;left:50%;top:14vh;transform:translateX(-50%)}
+#start h2{margin:0;font-size:21px;color:var(--ink)}#start p{margin:0 0 8px;color:var(--ink);font-size:13.5px;text-align:center}
+#start div{display:grid;grid-template-columns:repeat(2,minmax(0,250px));gap:10px}
+#start button{text-align:left;padding:13px 15px;font-weight:600}#start small{display:block;font-weight:400;font-size:12.5px;margin-top:2px}
 .pop{position:fixed;z-index:30;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.28);padding:6px;min-width:230px;overflow:auto}
 .pop hr{border:0;border-top:1px solid var(--line);margin:5px 6px}
 .pop p{margin:2px 10px 6px;font-size:12px;color:var(--warn);max-width:260px}
@@ -170,7 +181,7 @@ footer{display:flex;gap:16px;align-items:center;padding:4px 12px;border-top:1px 
 #citename{display:flex;gap:8px;align-items:center}#citename[hidden]{display:none}#citekey{flex:1;min-width:0;font:12.5px ui-monospace,Menlo,monospace;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:7px 8px}
 #scixforget{border:0;background:none;padding:0;min-height:0;margin-left:auto;color:var(--mute);text-decoration:underline;font-size:12.5px}
 #help .box{overflow:auto}#agent{padding:12px 16px 16px;border-top:1px solid var(--line);font-size:13px;display:grid;gap:8px}#agent h4,#agent p{margin:0}#agent code{user-select:all;overflow-wrap:anywhere}#agent .aw{padding:9px 12px;border-radius:7px;background:light-dark(#fff3c4,#4a3f12)}
-#keys{padding:8px 16px 14px;overflow:auto}.kr{display:flex;padding:5px 0;font-size:13px}.kr kbd{color:var(--ink)}
+#keys{padding:8px 16px 14px}#keys,#tips,#agent{flex:none}.kr{align-items:center}#tips{margin:0;padding:12px 16px 12px 34px;font-size:13px;display:grid;gap:5px;border-bottom:1px solid var(--line)}.kr{display:flex;padding:5px 0;font-size:13px}.kr kbd{color:var(--ink)}
 #outHead{border-top:1px solid var(--line)}
 #outline{flex:0 1 auto;max-height:45%;overflow:auto;padding:0 6px 8px}
 .ol{display:block;width:100%;text-align:left;border:0;background:none;border-radius:6px;padding:3px 8px;min-height:24px;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -231,14 +242,12 @@ aside h2{margin:0;padding:10px 12px 6px;font-size:11px;font-weight:600;color:var
 .f .ic{width:16px;text-align:center;font-size:10px;font-weight:700;color:var(--mute)}
 .f.main::after{content:"main";margin-left:auto;font-size:10px;color:var(--acct);border:1px solid var(--acc);border-radius:4px;padding:0 4px}
 aside.drop{outline:2px dashed var(--acc);outline-offset:-4px;background:var(--acc2)}
-#upload{display:grid;gap:4px;padding:6px 6px 0;border-top:1px solid var(--line)}
-#upload input{font-size:12px}
-#upload button{font-size:12px;padding:3px 8px}
 #replacebar{margin:6px;padding:8px;border:1px solid var(--warn);border-radius:7px;font-size:12px;display:grid;gap:6px}
 #replacebar[hidden]{display:none}
 #replacebar div{display:flex;gap:6px}
 #replacebar button{font-size:12px;padding:2px 8px;min-height:26px}
-#newfile{display:flex;gap:4px;padding:6px}
+#newfile{display:flex;gap:4px;padding:2px 6px 6px}
+.frename{flex:1;min-width:0;font-size:13px;padding:1px 5px!important;min-height:22px!important}
 #newfile input{flex:1;min-width:0;font-size:12px}
 #newfile button{font-size:12px;padding:3px 8px}
 </style>
@@ -276,7 +285,7 @@ aside.drop{outline:2px dashed var(--acc);outline-offset:-4px;background:var(--ac
     <button class="opt" data-k="docx">Word .docx</button>
     <button class="opt" data-k="folder">Existing folder</button>
   </div>
-  <label class="addcat">Folder <select id="addcat" aria-label="Put this project in a folder"><option value="">No folder</option></select></label>
+  <label class="addcat">List it under <select id="addcat" aria-label="Folder in the Projects list"><option value="">No folder</option></select></label>
   <div class="pane" data-k="blank">
     <p>Starts a fresh project with a ready-to-compile <code>main.tex</code>.</p>
     <label>Project name <input type="text" id="addname" placeholder="e.g. Fomalhaut paper"></label>
@@ -303,9 +312,10 @@ aside.drop{outline:2px dashed var(--acc);outline-offset:-4px;background:var(--ac
     <button class="go" id="adddocx">Choose Word file…</button>
   </div>
   <div class="pane" data-k="folder" hidden>
-    <p>Needs the folder’s path on your Mac. Use a folder outside Documents, Desktop, Downloads and iCloud, or macOS may block compiling.</p>
-    <label>Folder <input type="text" id="addfolder" placeholder="~/Research/my-paper"></label>
-    <button class="go" id="addopen">Open folder</button>
+    <p>The folder stays where it is. Use one outside Documents, Desktop, Downloads and iCloud, or macOS may block compiling.</p>
+    <button class="go" id="addpick">Choose folder…</button>
+    <label>Or type its path <input type="text" id="addfolder" placeholder="~/Research/my-paper"></label>
+    <button id="addopen">Open this path</button>
   </div>
   <pre id="adderr" hidden></pre>
 </div>
@@ -326,17 +336,13 @@ aside.drop{outline:2px dashed var(--acc);outline-offset:-4px;background:var(--ac
 </div>
 <main id="app">
   <aside>
-    <h2 id="filesHead" title="Drop files here to move them to the top level of the project"><span>Files</span><button id="filesadd" title="New file, new folder or upload" aria-label="Add files">＋</button></h2>
+    <h2 id="filesHead" title="Drop files here to move them to the top level of the project"><span>Files</span><button id="filesadd" data-pop title="New file, new folder or upload" aria-label="Add files">＋</button></h2>
+    <form id="newfile" hidden><input type="text" id="newname" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Name"><button type="submit">Create</button></form>
+    <input type="file" id="upin" multiple hidden>
     <div id="files"></div>
     <div id="replacebar" hidden></div>
     <h2 id="outHead">Outline</h2>
     <div id="outline"></div>
-    <div id="upload" hidden>
-      <input type="text" id="updir" placeholder="into folder (optional), e.g. figures" aria-label="Upload into folder">
-      <button id="upbtn" title="Copy files from your Mac into this project (or drag them onto this panel)">Upload files…</button>
-      <input type="file" id="upin" multiple hidden>
-    </div>
-    <form id="newfile" hidden><input type="text" id="newname" placeholder="name.tex or folder name" aria-label="New file or folder name"><button type="submit" title="New file">File</button><button type="button" id="newfolder" title="New folder">Folder</button></form>
   </aside>
 
 <style>
@@ -430,6 +436,9 @@ li.CodeMirror-hint-active{background:var(--acc2);color:var(--acct)}
 #diffnote{display:flex;gap:8px;align-items:center;padding:7px 12px;background:var(--acc2);font-size:12.5px}#diffnote span{flex:1}#diffnote button{font-size:12px;min-height:26px;padding:2px 9px}
 #viewer .mark{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;border:2px solid var(--acc);pointer-events:none;animation:pulse .9s ease-out forwards}
 @keyframes pulse{from{transform:scale(.4);opacity:1}to{transform:scale(1.6);opacity:0}}
+#errnote{display:flex;gap:8px;align-items:center;padding:7px 12px;background:var(--panel);border-bottom:1px solid var(--line);border-left:4px solid var(--err);font-size:12.5px}#errnote span{flex:1}#errnote b{color:var(--err)}#errnote button{font-size:12px;min-height:26px;padding:2px 9px;white-space:nowrap}
+#pdfPane.log #errnote{display:none}
+#empty button{display:block;margin:12px auto 0}
 #empty{margin:auto;color:var(--mute);text-align:center;max-width:340px;font-size:13px}
 #gate{margin:auto;max-width:420px;text-align:center;display:grid;gap:12px;color:var(--mute)}
 </style>
@@ -437,10 +446,16 @@ li.CodeMirror-hint-active{background:var(--acc2);color:var(--acct)}
     <div id="pdfbar"><button class="tab on" id="tabPdf">PDF</button><button class="tab" id="tabLog">Logs<span class="cnt" id="logcnt"></span></button><button class="tab" id="tabCheck" hidden>Check</button><button class="tab" id="tabReview" hidden>Review<span class="cnt" id="rvcnt"></span></button><span class="sp"></span><span id="pages" class="zc" hidden><input id="pgno" type="text" inputmode="numeric" aria-label="Page"> of <span id="pgn"></span></span><button class="zc" id="zout" aria-label="Zoom out">−</button><button class="zc" id="zlabel" title="Fit the page to the window">Fit</button><button class="zc" id="zin" aria-label="Zoom in">+</button></div>
     <div id="pdffind" hidden><input type="text" id="pq" placeholder="Find in the PDF" aria-label="Find in the PDF"><span id="pcount" aria-live="polite"></span><button id="pprev" aria-label="Previous match">‹</button><button id="pnext" aria-label="Next match">›</button><button id="pclose" class="x2" aria-label="Close">×</button></div>
     <div id="diffnote" hidden><span id="difftext"></span><button id="diffsave">Save this PDF</button><button id="diffback">Back to my paper</button></div>
+    <div id="errnote" hidden role="status"><span id="errtext"></span><button id="errgo">Show me</button></div>
     <div id="viewer"><div id="empty">Compile to see the PDF here.</div></div>
     <div id="checks" class="issues" hidden></div>
     <div id="review" class="issues" hidden></div>
     <div id="issues" class="issues" hidden><div class="none">No log yet. Compile to see errors and warnings here.</div></div>
+  </section>
+  <section id="start" aria-label="Start a paper">
+    <h2>Start a paper</h2>
+    <p id="startsay">Everything stays in ordinary folders on your Mac.</p>
+    <div><button data-start="blank">New paper<small>A blank one, ready to write in</small></button><button data-start="overleaf">From Overleaf<small>Download it and keep it in sync</small></button><button data-start="folder">Folder on this Mac<small>LaTeX files you already have</small></button><button data-start="zip">.zip or Word file<small>Choose one, or drop it here</small></button></div>
   </section>
   <aside id="projPane" aria-label="Projects">
     <h2><span>Projects</span><button id="projAdd" title="Add a project">＋ Add</button><button id="projRefresh" hidden></button></h2>
@@ -492,7 +507,7 @@ li.CodeMirror-hint-active{background:var(--acc2);color:var(--acct)}
   <p class="warnbar" id="axwarn">⚠ Use with discretion. <span class="ainame">Claude</span> can make mistakes, and accidental deletions are possible. Check every change before you upload.</p>
   <div class="in"><p id="axsay" role="status"></p><div id="axlist"></div><p id="axwhat"></p><details id="axmore"><summary>See exactly what is sent</summary><pre id="axsent"></pre></details><div class="row" id="axrow"></div></div>
 </div></div>
-<div id="help" class="modal" hidden role="dialog" aria-label="Shortcuts"><div class="box"><div class="bar"><h3>Shortcuts</h3><button class="x2" data-close="help" aria-label="Close">×</button></div><div id="keys"></div>
+<div id="help" class="modal" hidden role="dialog" aria-label="Shortcuts and tips"><div class="box"><div class="bar"><h3>Shortcuts and tips</h3><button class="x2" data-close="help" aria-label="Close">×</button></div><ul id="tips"><li>Double-click the PDF to jump to that line in the source.</li><li>Drag a figure from Files into the text, or paste a picture, to add it to the paper.</li><li>Right-click a file, a folder or a project for more, such as Rename.</li><li>Your work is saved as you type. Older versions are under ••• → Version history.</li></ul><div id="keys"></div>
 <div id="agent"><h4>Use your own AI agent</h4>
 <p>Each paper is an ordinary folder on your Mac, so an agent you already use, such as Claude Code or Claude Cowork, can read and edit it. Give the agent only this paper’s folder: <code id="agentpath"></code></p>
 <p>The agent asks for permission through its own settings, not through LaTeX Desk. Its changes show up here within a few seconds. Wait until it is done before you edit the same file, because your version replaces its version when you save.</p>
@@ -707,7 +722,21 @@ let compiling = false, queued = false;
 let zoom = 0;            // 0 = fit width, otherwise a scale
 let pdfDoc = null;
 
-const setStatus = t => { $('status').textContent = t; $('status').title = t; };
+const setStatus = t => { const x = $('status'); x.textContent = t; x.title = t; x.classList.toggle('bad', /^(Couldn’t|Can’t|LaTeX isn’t|latexmk not|macOS blocked|Compile had errors)|failed/.test(t)); };
+// What the PDF pane shows while there is no PDF.
+function emptyPdf() {
+  const v = $('viewer'), box = document.createElement('div'); box.id = 'empty';
+  box.textContent = root ? 'No PDF yet.' : 'Open a project to see the PDF here.';
+  if (root && mainFile) { const b = document.createElement('button'); b.className = 'go'; b.textContent = 'Compile'; b.onclick = () => compile(); box.append(b); }
+  v.textContent = ''; v.append(box);
+}
+// With no paper open, a start screen takes the place of the empty panes.
+function startScreen() {
+  document.body.classList.toggle('nopaper', !root);
+  if (root) $('files').after($('replacebar')); else $('start').append($('replacebar')); // questions stay in view
+  $('startsay').textContent = projects.length ? 'Or pick one of yours under Projects, on the right.' : 'Everything stays in ordinary folders on your Mac.';
+  if (!root && projects.length && $('app').classList.contains('noproj')) $('projbtn').click();
+}
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch (e) { return d; } };
 const abs = p => p.startsWith('~/') ? home + p.slice(1) : p;
@@ -747,8 +776,10 @@ async function walk(dir, rel, depth, out) {
 const base = p => p.split('/').pop();
 const parentOf = p => p.includes('/') ? p.slice(0, p.lastIndexOf('/')) : '';
 const DRAG_TYPE = 'text/x-ldesk-file';
+let naming = false;   // a file is being renamed in the list
 
 function renderFiles() {
+  if (naming) return;
   const box = $('files');
   box.textContent = '';
   const savedOpen = load('ld.open.' + root, null);
@@ -762,7 +793,7 @@ function renderFiles() {
     const ic = document.createElement('span'); ic.className = 'ic'; ic.textContent = open ? '▾' : '▸';
     const nm = document.createElement('span'); nm.textContent = base(d) + '/';
     b.append(ic, nm);
-    b.title = 'Click to open or close. Drag files here to move them in. Right-click for more.';
+    b.title = 'Click to open or close. Drag files here to move them in. Right-click to rename it and for more.';
     b.onclick = () => { open ? openDirs.delete(d) : openDirs.add(d); save('ld.open.' + root, [...openDirs]); renderFiles(); };
     b.oncontextmenu = e => { e.preventDefault(); folderMenu(d); };
     dropTarget(b, d);
@@ -775,11 +806,12 @@ function renderFiles() {
     const ic = document.createElement('span'); ic.className = 'ic'; ic.textContent = (f.split('.').pop() || '').slice(0, 3).toUpperCase();
     const nm = document.createElement('span'); nm.textContent = base(f);
     b.append(ic, nm);
-    b.title = f + '\nDrag onto a folder to move it. Double-click to delete. Right-click for more.';
+    b.dataset.file = f;
+    b.title = f + '\nDouble-click to rename. Drag onto a folder to move it. Right-click for more.';
     b.draggable = true;
     b.ondragstart = e => { e.dataTransfer.setData(DRAG_TYPE, f); e.dataTransfer.effectAllowed = 'move'; };
-    b.onclick = () => { if (TEXT_EXT.test(f)) openFile(f); else if (IMG_EXT.test(f)) showImage(f); };
-    b.ondblclick = e => { e.preventDefault(); askDelete(f, false); };
+    b.onclick = e => { if (e.detail > 1 || naming) return; if (TEXT_EXT.test(f)) openFile(f); else if (IMG_EXT.test(f)) showImage(f); };
+    b.ondblclick = e => { e.preventDefault(); renameInList(f); };
     b.oncontextmenu = e => { e.preventDefault(); fileMenu(f); };
     box.append(b);
   };
@@ -806,9 +838,14 @@ function dropTarget(el, dir) {
 async function moveFile(f, dir) {
   if (!root || parentOf(f) === dir) return;
   if (dir && (dir === f || dir.startsWith(f + '/'))) return;
-  const to = dir ? dir + '/' + base(f) : base(f);
+  await relocate(f, dir ? dir + '/' + base(f) : base(f));
+}
+// Move or rename a file or folder, then offer to correct the lines of the paper that name it.
+async function relocate(f, to) {
+  const dir = parentOf(to), renamed = dir === parentOf(f), r0 = root;
   try {
-    if (await D.fs.exists(join(root, to))) { setStatus(to + ' already exists. Rename or delete it first.'); return; }
+    // On a Mac "Fig.png" and "fig.png" are the same file, so a change of capitals is not a clash.
+    if (to.toLowerCase() !== f.toLowerCase() && await D.fs.exists(join(root, to))) { setStatus(to + ' already exists. Rename or delete it first.'); return; }
     if (f === current && dirty) await saveFile(false);
     if (dir) await D.fs.mkdir(join(root, dir), {recursive: true});
     await D.fs.rename(join(root, f), join(root, to));
@@ -820,11 +857,101 @@ async function moveFile(f, dir) {
     if (mainFile && remap(mainFile) !== mainFile) { mainFile = remap(mainFile); save('ld.main.' + root, mainFile); }
     if (dir) { openDirs.add(dir); save('ld.open.' + root, [...openDirs]); }
     await refreshFiles(); olScheduleAuto();
+    // Not a change to recompile for: until the paper says the new name, it would only fail.
+    for (const x of files) if (x === to || x.startsWith(to + '/')) await noteOwn(x);
     backupAll();
-    const ref = /\.(png|jpe?g|pdf|eps|svg|tex|bib)$/i.test(f) && !isDir;
-    setStatus('Moved ' + base(f) + ' to ' + (dir ? dir + '/' : 'the top level') + (ref ? '. Update its path in your .tex (now ' + to + ').' : '.'));
-  } catch (e) { setStatus('Couldn’t move ' + base(f) + ': ' + e.message); }
+    setStatus(renamed ? 'Renamed ' + base(f) + ' to ' + base(to) + '.' : 'Moved ' + base(f) + ' to ' + (dir ? dir + '/' : 'the top level') + '.');
+    const fixes = await staleNames(f, to, isDir);
+    if (fixes.count && r0 === root) offerNames(f, to, isDir, fixes);
+  } catch (e) { setStatus('Couldn’t ' + (renamed ? 'rename ' : 'move ') + base(f) + ': ' + e.message); }
 }
+// Lines such as \includegraphics{old name} that should now say the new name. Returns the corrected text of each file.
+async function staleNames(f, to, isDir) {
+  const out = {texts: {}, before: {}, count: 0}, cut = x => x.replace(/\.\w+$/, ''), twin = files.some(x => x !== to && cut(x) === cut(f));
+  const swap = name => {
+    const lead = name.match(/^\s*(?:\.\/)?/)[0], n = name.slice(lead.length).trimEnd(), tail = name.slice(lead.length + n.length);
+    if (isDir) return n.startsWith(f + '/') ? lead + to + n.slice(f.length) + tail : name;
+    if (n === f) return lead + to + tail;
+    return n === cut(f) && !twin ? lead + cut(to) + tail : name;
+  };
+  for (const x of files.filter(x => /\.tex$/i.test(x))) {
+    const t = x === current ? cm.getValue() : norm(await D.fs.readFile(join(root, x), 'utf8').catch(() => ''));
+    const plainT = stripComments(t); let res = '', at = 0, n = 0;
+    for (const m of plainT.matchAll(/\\(includegraphics|plotone|plottwo|input|include|subfile|bibliography|addbibresource)\*?\s*(?:\[[^\]]*\]\s*)*((?:\{[^{}]*\}\s*){1,2})/g)) {
+      const start = m.index + m[0].length - m[2].length, groups = m[1] === 'plottwo' ? 2 : 1;
+      let k = 0;
+      const now = m[2].replace(/\{([^{}]*)\}/g, (all, inner) => k++ >= groups ? all : '{' + (/^(bibliography|addbibresource)$/.test(m[1]) ? inner.split(',').map(swap).join(',') : swap(inner)) + '}');
+      if (now === m[2]) continue;
+      res += t.slice(at, start) + now; at = start + m[2].length; n++;
+    }
+    if (n) { out.texts[x] = res + t.slice(at); out.before[x] = t; out.count += n; }
+  }
+  return out;
+}
+function offerNames(f, to, isDir, fixes) {
+  const n = fixes.count, bar = askBar((n === 1 ? 'One line' : n + ' lines') + ' of your paper still ' + (n === 1 ? 'uses' : 'use') + ' the old name, ' + f + (isDir ? '/' : '') + '.', n === 1 ? 'Update it' : 'Update them', 'Leave', async () => {
+    try {
+      if (dirty) await saveFile(false, true);
+      const now = await staleNames(f, to, isDir); // the text may have changed since the question was asked
+      if (!now.count) return;
+      await snapshot({label: 'Before updating ' + base(f)});
+      for (const x in now.texts) await writeText(x, now.texts[x]);
+      touchIndex(); backupFiles(Object.keys(now.texts)); olScheduleAuto();
+      setStatus('Updated ' + (now.count === 1 ? 'one line' : now.count + ' lines') + ' to say ' + to + (isDir ? '/' : '') + '.');
+      if (pdfDoc) compile();
+    } catch (e) { setStatus('Couldn’t update the paper: ' + e.message); }
+  });
+  return bar;
+}
+// A question in the side panel, with one button that acts and one that doesn't.
+function askBar(text, yesText, noText, act) {
+  const bar = $('replacebar'); bar.textContent = '';
+  const t = document.createElement('span'); t.textContent = text;
+  const r = document.createElement('div'), yes = document.createElement('button'), no = document.createElement('button');
+  yes.textContent = yesText; no.textContent = noText;
+  const r0 = root;
+  yes.onclick = () => { bar.hidden = true; if (r0 === root) act(); };
+  no.onclick = () => { bar.hidden = true; };
+  r.append(yes, no); bar.append(t, r); bar.hidden = false;
+  return bar;
+}
+function renameInList(f) {
+  const isDir = dirs.includes(f), row = [...$('files').children].find(b => (isDir ? b.dataset.dir : b.dataset.file) === f), nm = row?.lastElementChild;
+  if (!nm || naming) return;
+  naming = true;
+  // Buttons take the space bar for themselves, so the name is typed in a plain row that stands in for the button.
+  const line = document.createElement('div'); line.className = row.className; line.style.paddingLeft = row.style.paddingLeft;
+  const inp = document.createElement('input'); inp.type = 'text'; inp.className = 'frename'; inp.value = base(f); inp.spellcheck = false;
+  inp.setAttribute('aria-label', 'New name for ' + base(f));
+  line.append(row.firstElementChild, inp); row.replaceWith(line);
+  const dot = isDir ? -1 : inp.value.lastIndexOf('.');
+  inp.focus(); inp.setSelectionRange(0, dot > 0 ? dot : inp.value.length);
+  const r0 = root;
+  const finish = async keep => {
+    if (!naming) return;
+    naming = false;
+    let n = inp.value.trim();
+    renderFiles();
+    if (!keep || !n || n === base(f) || r0 !== root) return;
+    if (/[\/\\:]/.test(n) || n.startsWith('.')) { setStatus('Couldn’t rename ' + base(f) + ': a name can’t contain / \\ or : or start with a dot.'); return; }
+    if (!isDir && !/\.\w+$/.test(n)) n += (base(f).match(/\.\w+$/) || [''])[0]; // keep .tex, .png and so on when it was left out
+    if (n !== base(f)) await relocate(f, parentOf(f) ? parentOf(f) + '/' + n : n);
+  };
+  inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); finish(true); } if (e.key === 'Escape') { e.preventDefault(); finish(false); } };
+  inp.onblur = () => finish(true);
+}
+// The name box under "Files", for a new file or folder.
+let newKind = 'file';
+function askName(kind, dir = '') {
+  newKind = kind; naming = false;
+  if ($('app').classList.contains('noside')) toggleSide();
+  $('newfile').hidden = false;
+  const n = $('newname'); n.value = dir ? dir + '/' : ''; n.placeholder = kind === 'file' ? 'e.g. methods.tex' : 'e.g. figures';
+  n.setAttribute('aria-label', kind === 'file' ? 'Name of the new file' : 'Name of the new folder');
+  n.focus(); n.setSelectionRange(n.value.length, n.value.length);
+}
+const pickUpload = () => $('upin').click();
+$('newname').onkeydown = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); $('newfile').hidden = true; } };
 
 function askDelete(path, isDir) {
   const bar = $('replacebar');
@@ -877,14 +1004,17 @@ function fileMenu(f) {
   if (TEXT_EXT.test(f)) items.push({label: 'Open', click: () => openFile(f)});
   if (IMG_EXT.test(f)) items.push({label: 'Preview', click: () => showImage(f)}, {label: 'Copy \\includegraphics line', click: () => copyInclude(f)});
   if (f.endsWith('.tex') && f !== mainFile) items.push({label: 'Set as main file', click: () => { mainFile = f; save('ld.main.' + root, f); renderFiles(); setStatus('Main file: ' + f); }});
-  items.push({label: 'Move to', submenu: moveTargets(f)});
+  items.push({label: 'Rename…', click: () => renameInList(f)}, {label: 'Move to', submenu: moveTargets(f)});
   items.push({label: 'Show in Finder', click: () => D.shell.showItemInFolder(join(root, f)).catch(() => {})});
   items.push({type: 'separator'}, {label: 'Move to Trash…', click: () => askDelete(f, false)});
   D.Menu.popup(items).catch(() => {});
 }
 function folderMenu(d) {
   D.Menu.popup([
-    {label: 'New folder inside', click: () => { $('newname').value = d + '/'; $('newname').focus(); setStatus('Type a name after ' + d + '/ and click Folder.'); }},
+    {label: 'New file inside…', click: () => askName('file', d)},
+    {label: 'New folder inside…', click: () => askName('folder', d)},
+    {type: 'separator'},
+    {label: 'Rename…', click: () => renameInList(d)},
     {label: 'Move to', submenu: moveTargets(d)},
     {label: 'Show in Finder', click: () => D.shell.showItemInFolder(join(root, d)).catch(() => {})},
     {type: 'separator'},
@@ -903,7 +1033,18 @@ async function findMain() {
   return tex[0] || null;
 }
 
-async function openProject(p, create, listed) {
+// The open file, cursor, tabs and PDF page are remembered for each project.
+let placeTimer = null, pdfStart = null;
+function keepPlace() {
+  clearTimeout(placeTimer);
+  if (root && current && !loading) save('ld.view.' + root, {file: current, cursor: cm.getCursor(), top: cm.getScrollInfo().top});
+}
+function keepPdfPlace() {
+  if (!root || !pdfDoc || showingDiff || !pageEls.length || !viewer.clientHeight) return;
+  const n = currentPage(), e = pageEls[n - 1];
+  save('ld.pdfat.' + root, {n, frac: (viewer.scrollTop - e.offsetTop) / e.offsetHeight});
+}
+async function openProject(p, create, listed, title) {
   if (D?.fs && !(await ensureAccess())) return;
   if (!D?.fs) { setStatus(D ? 'Not connected. Run latex-desk in Terminal to open LaTeX Desk again.' : 'Still loading, try again in a moment.'); return; }
   p = p.trim() || $('path').placeholder;
@@ -914,11 +1055,12 @@ async function openProject(p, create, listed) {
       if (!create) { setStatus('That project folder doesn’t exist any more. Pick another under Projects.'); scanProjects(); return; }
       await D.fs.mkdir(dir, {recursive: true});
     }
-    if (create && !(await D.fs.exists(join(dir, 'main.tex')))) await D.fs.writeFile(join(dir, 'main.tex'), STARTER, 'utf8');
+    if (create && !(await D.fs.exists(join(dir, 'main.tex')))) await D.fs.writeFile(join(dir, 'main.tex'), title ? STARTER.replace('Untitled', () => esc(title)) : STARTER, 'utf8');
   } catch (e) { setStatus('Can’t open: ' + e.message); return; }
   if (dirty) await saveFile(false);
-  if (root && current) save('ld.view.' + root, {file: current, cursor: cm.getCursor(), top: cm.getScrollInfo().top});
+  keepPlace();
   if (root !== dir) { openDirs.clear(); }
+  naming = false; $('newfile').hidden = $('replacebar').hidden = true;
   docs.clear(); known.clear(); seen.clear(); tabs = []; lastIssues = []; pdfText = []; pdfHits = []; showingDiff = false; $('diffnote').hidden = true; $('tabCheck').hidden = $('tabReview').hidden = true; setTab('pdf');
   root = dir; current = null; dirty = false;
   const prot = /^\/Users\/[^/]+\/(Documents|Desktop|Downloads|Library\/Mobile Documents)(\/|$)/.test(dir);
@@ -930,14 +1072,16 @@ async function openProject(p, create, listed) {
   files = []; await walk(root, '', 0, files);
   mainFile = await findMain();
   renderFiles(); $('titlename').textContent = displayName({path: root, rel: root.split('/').pop()}) + ' · LaTeX Desk';
-  pdfDoc = null; pageEls = []; $('pages').hidden = true; $('viewer').textContent = ''; const em = document.createElement('div'); em.id = 'empty'; em.textContent = 'Compile to see the PDF here.'; $('viewer').append(em);
+  pdfDoc = null; pageEls = []; $('pages').hidden = true; emptyPdf(); $('errnote').hidden = true;
   const lastView = load('ld.view.' + root, null);
   const startFile = lastView && files.includes(lastView.file) ? lastView.file : mainFile;
+  tabs = load('ld.tabs.' + root, []).filter(f => files.includes(f) && TEXT_EXT.test(f)); pdfStart = load('ld.pdfat.' + root, null);
+  startScreen();
   if (startFile) await openFile(startFile);
   if (projects.some(p => p.path === root)) renderProjects(); else scanProjects();
   cloudStatus(''); backupAll();
   olLinked = null; olStatus(''); clearTimeout(olTimer); olRefresh();
-  setStatus(prot ? 'macOS may block LaTeX from compiling in Documents, Desktop, Downloads or iCloud. If it does, move this project into ~/LaTeX.' : files.length + ' files · main: ' + (mainFile || 'none'));
+  setStatus(prot ? 'macOS may block LaTeX from compiling in Documents, Desktop, Downloads or iCloud. If it does, move this project into ~/LaTeX.' : files.length + (files.length === 1 ? ' file' : ' files') + ' · main: ' + (mainFile || 'none'));
   await reindex(); lookForChanges(true); snapshot({auto: true}).catch(() => {});
   if (mainFile) { const pdf = join(join(root, OUT), mainFile.replace(/\.tex$/, '.pdf')); if (await D.fs.exists(pdf)) showPdf(pdf); }
 }
@@ -947,7 +1091,7 @@ async function openFile(f) {
   try {
     const text = norm(await D.fs.readFile(join(root, f), 'utf8'));
     if (dirty) await saveFile(false, true);
-    if (current) save('ld.view.' + root, {file: current, cursor: cm.getCursor(), top: cm.getScrollInfo().top});
+    keepPlace();
     clearErrMarks(); closeFindQuietly();
     const kept = docs.get(f);
     loading = true;
@@ -964,7 +1108,7 @@ async function openFile(f) {
     const v = load('ld.view.' + root, null);
     if (!kept && v && v.file === f && v.cursor) { cm.setCursor(v.cursor); cm.scrollTo(null, v.top || 0); }
     save('ld.view.' + root, {file: f, cursor: cm.getCursor(), top: cm.getScrollInfo().top});
-    cm.focus();
+    if (!naming) cm.focus();
   } catch (e) { setStatus('Can’t read ' + f + ': ' + e.message); }
 }
 
@@ -993,7 +1137,8 @@ $('newfile').addEventListener('submit', async e => {
   e.preventDefault();
   if (!root) return;
   let n = $('newname').value.trim().replace(/^\/+/, '');
-  if (!n || n.includes('..')) return;
+  if (!n || n.includes('..') || n.endsWith('/')) return;
+  if (newKind === 'folder') { $('newfile').hidden = true; await newFolder(n); return; }
   if (!/\.[a-z0-9]+$/i.test(n)) n += '.tex';
   const p = join(root, n);
   try {
@@ -1001,8 +1146,9 @@ $('newfile').addEventListener('submit', async e => {
     const dir = p.slice(0, p.lastIndexOf('/'));
     await D.fs.mkdir(dir, {recursive: true});
     await D.fs.writeFile(p, '', 'utf8');
-    $('newname').value = '';
-    $('upload').hidden = $('newfile').hidden = true; await refreshFiles(); openFile(n);
+    $('newname').value = ''; $('newfile').hidden = true;
+    if (dir !== root) { openDirs.add(parentOf(n)); save('ld.open.' + root, [...openDirs]); }
+    await refreshFiles(); openFile(n);
   } catch (err) { setStatus('Can’t create: ' + err.message); }
 });
 
@@ -1374,10 +1520,8 @@ $('importzip').onclick = async () => {
   $('zipin').click();
 };
 $('zipin').oncancel = $('docin').oncancel = () => { pendingCat = ''; };
-$('zipin').onchange = async () => {
-  const f = $('zipin').files[0];
-  $('zipin').value = '';
-  if (!f) return;
+$('zipin').onchange = () => { const f = $('zipin').files[0]; $('zipin').value = ''; if (f) importZip(f); };
+async function importZip(f) {
   const name = f.name.replace(/\.zip$/i, '').replace(/[^\w .-]+/g, '_').trim() || 'overleaf-project';
   const parent = home + '/LaTeX';
   let dest = parent + '/' + name, n = 2;
@@ -1404,7 +1548,7 @@ $('zipin').onchange = async () => {
     await openProject(tilde(dest), false);
     setStatus('Imported ' + f.name + ' into ' + tilde(dest));
   } catch (e) { setStatus('Import failed: ' + e.message); }
-};
+}
 
 // ---------- Word import ----------
 $('importdoc').onclick = async () => {
@@ -1412,10 +1556,8 @@ $('importdoc').onclick = async () => {
   if (!(await ensureAccess())) return;
   $('docin').click();
 };
-$('docin').onchange = async () => {
-  const f = $('docin').files[0];
-  $('docin').value = '';
-  if (!f) return;
+$('docin').onchange = () => { const f = $('docin').files[0]; $('docin').value = ''; if (f) importDoc(f); };
+async function importDoc(f) {
   const name = f.name.replace(/\.docx$/i, '').replace(/[^\w .-]+/g, '_').trim() || 'word-document';
   const parent = home + '/LaTeX';
   let dest = parent + '/' + name, n = 2;
@@ -1444,7 +1586,7 @@ $('docin').onchange = async () => {
     await openProject(tilde(dest), false);
     setStatus('Converted ' + f.name + ' with ' + how + '. Recompile to see it.');
   } catch (e) { setStatus('Word import failed: ' + e.message); }
-};
+}
 
 const TEX_ESC = {'\\': '\\textbackslash{}', '{': '\\{', '}': '\\}', '$': '\\$', '&': '\\&', '#': '\\#', '^': '\\^{}', '_': '\\_', '%': '\\%', '~': '\\textasciitilde{}'};
 const UNI = {'α':'\\alpha','β':'\\beta','γ':'\\gamma','δ':'\\delta','ε':'\\epsilon','ζ':'\\zeta','η':'\\eta','θ':'\\theta','ι':'\\iota','κ':'\\kappa','λ':'\\lambda','μ':'\\mu','µ':'\\mu','ν':'\\nu','ξ':'\\xi','π':'\\pi','ρ':'\\rho','σ':'\\sigma','τ':'\\tau','υ':'\\upsilon','φ':'\\phi','χ':'\\chi','ψ':'\\psi','ω':'\\omega','Γ':'\\Gamma','Δ':'\\Delta','Θ':'\\Theta','Λ':'\\Lambda','Ξ':'\\Xi','Π':'\\Pi','Σ':'\\Sigma','Φ':'\\Phi','Ψ':'\\Psi','Ω':'\\Omega','±':'\\pm','×':'\\times','÷':'\\div','≤':'\\leq','≥':'\\geq','≈':'\\approx','≠':'\\neq','∼':'\\sim','∝':'\\propto','∞':'\\infty','→':'\\rightarrow','←':'\\leftarrow','°':'^{\\circ}','′':'^{\\prime}','″':'^{\\prime\\prime}','⊙':'\\odot','☉':'\\odot','√':'\\surd','∑':'\\sum','∫':'\\int','∂':'\\partial','·':'\\cdot','−':'-','⁻':'^{-}','²':'^{2}','³':'^{3}','¹':'^{1}','⁰':'^{0}','₀':'_{0}','₁':'_{1}','₂':'_{2}'};
@@ -1555,11 +1697,7 @@ async function docxFallback(file, dest) {
   await D.fs.writeFile(join(dest, 'main.tex'), tex, 'utf8');
 }
 
-function uploadDir() {
-  const d = $('updir').value.trim().replace(/^\/+|\/+$/g, '');
-  return d.includes('..') ? '' : d;
-}
-async function putFiles(list, replace, dir = uploadDir()) {
+async function putFiles(list, replace, dir = '') {
   const base = dir ? join(root, dir) : root;
   await D.fs.mkdir(base, {recursive: true});
   const reopen = list.some(f => (dir ? dir + '/' : '') + f.name === current);
@@ -1569,7 +1707,7 @@ async function putFiles(list, replace, dir = uploadDir()) {
   backupAll(); olScheduleAuto();
   setStatus((replace ? 'Replaced ' : 'Added ') + list.length + ' file' + (list.length > 1 ? 's' : '') + (dir ? ' in ' + dir + '/' : ''));
 }
-async function addFiles(fileList, dir = uploadDir()) {
+async function addFiles(fileList, dir = '') {
   if (!D?.fs) { setStatus('Run latex-desk in Terminal to upload files.'); return; }
   if (!root) { setStatus('Open or import a project first.'); return; }
   const list = [...fileList].filter(f => f.size > 0 || f.type);
@@ -1593,24 +1731,25 @@ async function addFiles(fileList, dir = uploadDir()) {
     }
   } catch (e) { setStatus('Upload failed: ' + e.message); }
 }
-$('upbtn').onclick = async () => { if (!root) { setStatus('Open or import a project first.'); return; } if (await ensureAccess()) $('upin').click(); };
 $('upin').onchange = () => { const fl = [...$('upin').files]; $('upin').value = ''; addFiles(fl); };
 {
   const side = document.querySelector('aside');
   ['dragenter', 'dragover'].forEach(ev => side.addEventListener(ev, e => { e.preventDefault(); if (!e.dataTransfer?.types?.includes(DRAG_TYPE)) side.classList.add('drop'); }));
   dropTarget($('filesHead'), '');
-  $('newfolder').onclick = () => { newFolder($('newname').value); $('newname').value = ''; };
   side.addEventListener('dragleave', e => { if (!side.contains(e.relatedTarget)) side.classList.remove('drop'); });
   side.addEventListener('drop', e => {
     e.preventDefault(); side.classList.remove('drop');
     if (e.dataTransfer?.types?.includes(DRAG_TYPE)) return;
     const fl = [...(e.dataTransfer?.files || [])];
-    if (fl.length === 1 && /\.zip$/i.test(fl[0].name) && !root) { setStatus('Use Import Overleaf .zip for project zips.'); return; }
     addFiles(fl);
   });
   // Stop a stray drop elsewhere from navigating the window away.
   addEventListener('dragover', e => e.preventDefault());
-  addEventListener('drop', e => e.preventDefault());
+  addEventListener('drop', e => {
+    e.preventDefault();
+    const f = !root && started && [...(e.dataTransfer?.files || [])].find(f => /\.(zip|docx)$/i.test(f.name));
+    if (f) { if (/zip$/i.test(f.name)) importZip(f); else importDoc(f); }
+  });
 }
 
 // ---------- compile ----------
@@ -1692,6 +1831,16 @@ $('tabPdf').onclick = () => setTab('pdf');
 $('tabLog').onclick = () => setTab('log');
 
 let forcedFor = '';
+// The errors of the last compile, above the PDF, in plain words and with a way to the first one.
+function showErrNote(made) {
+  const errs = lastIssues.filter(x => x.type === 'e'), first = errs[0], spot = first?.line ? first : errs.find(x => x.line);
+  $('errnote').hidden = !first; if (!first) return;
+  const box = $('errtext'), b = document.createElement('b'), raw = first.msg.split('\n')[0].replace(/^LaTeX Error: /, '').slice(0, 160), why = explain(first.msg), msg = /not found/.test(raw) && why ? raw + ' ' + why : why || raw;
+  b.textContent = (errs.length === 1 ? '1 error' : errs.length + ' errors') + (made ? '' : ', so this is an older PDF');
+  box.textContent = ''; box.append(b, '. ' + (spot ? 'Line ' + spot.line + (spot.file && spot.file.replace(/^\.\//, '') !== mainFile ? ' of ' + base(spot.file) : '') + ': ' : '') + msg);
+  $('errgo').textContent = spot ? 'Show me' : 'Open Logs';
+  $('errgo').onclick = () => { if (!spot) { setTab('log'); return; } errAt = lastIssues.filter(x => x.type === 'e' && x.line).indexOf(spot); goIssue(spot); };
+}
 async function compile() {
   if (!D?.childProcess || !root || !mainFile) { setStatus(root ? 'No .tex file to compile.' : 'Open a project first.'); return; }
   if (compiling) { queued = true; return; }
@@ -1755,8 +1904,8 @@ async function compile() {
     const hasPdf = after > 0;
     if (made || (hasPdf && !pdfDoc)) { showingDiff = false; $('diffnote').hidden = true; await showPdf(pdf); }
     if (made) backupPdf();
-    noPdf = !hasPdf;
-    setStatus(made ? 'Compiled in ' + secs + ' s' + (errs ? ' · ' + errs + ' error' + (errs > 1 ? 's' : '') + ' in Logs' : '')
+    noPdf = !hasPdf; showErrNote(made);
+    setStatus(made ? 'Compiled in ' + secs + ' s' + (errs ? ' · ' + errs + ' error' + (errs > 1 ? 's' : '') : '')
       : hasPdf ? 'Compile had errors (' + secs + ' s). Showing the last PDF; see Logs.' : 'Couldn’t compile: see Logs');
   }
   // Stay on the PDF; open Logs by itself only when there is no PDF at all to show.
@@ -1786,7 +1935,7 @@ const PAD = 14, GAP = 12;
 async function renderPdf() {
   if (!pdfDoc || !viewer.clientWidth) return;
   const run = ++pdfRun, doc = pdfDoc;
-  const spot = currentPage(), oldEl = pageEls[spot - 1], frac = oldEl ? (viewer.scrollTop - oldEl.offsetTop) / oldEl.offsetHeight : 0;
+  const oldEl = pageEls[currentPage() - 1], back = oldEl ? null : pdfStart, spot = oldEl ? currentPage() : back?.n || 1, frac = oldEl ? (viewer.scrollTop - oldEl.offsetTop) / oldEl.offsetHeight : back?.frac || 0;
   const avail = Math.max(200, viewer.clientWidth - 2 * PAD);
   const pages = await Promise.all(Array.from({length: doc.numPages}, (x, i) => doc.getPage(i + 1)));
   if (run !== pdfRun) return;
@@ -1805,7 +1954,7 @@ async function renderPdf() {
   if (run !== pdfRun) return;
   pageEls = els; pageScale = scale;
   viewer.textContent = ''; viewer.append(...els);
-  viewer.scrollTop = oldEl ? els[at].offsetTop + frac * els[at].offsetHeight : 0;
+  viewer.scrollTop = oldEl || back ? els[at].offsetTop + frac * els[at].offsetHeight : 0; pdfStart = null;
   pageWatch?.disconnect();
   pageWatch = new IntersectionObserver(list => list.forEach(x => {
     if (x.isIntersecting) drawPage(x.target).catch(() => {});
@@ -1833,7 +1982,8 @@ function currentPage() {
   return n;
 }
 function showPageNo() { if (document.activeElement !== $('pgno')) $('pgno').value = pageEls.length ? currentPage() : ''; }
-viewer.addEventListener('scroll', showPageNo, {passive: true});
+let pdfPlaceTimer = null;
+viewer.addEventListener('scroll', () => { showPageNo(); clearTimeout(pdfPlaceTimer); pdfPlaceTimer = setTimeout(keepPdfPlace, 400); }, {passive: true});
 $('pgno').onfocus = () => $('pgno').select();
 $('pgno').onkeydown = e => { if (e.key === 'Enter') { const w = pageEls[Math.min(pageEls.length, Math.max(1, parseInt($('pgno').value) || 1)) - 1]; $('pgno').blur(); if (w) viewer.scrollTop = w.offsetTop - PAD; } };
 // Pinch, or hold ⌘ and scroll, to zoom.
@@ -2003,6 +2153,7 @@ async function scanProjects() {
   out.sort((a, b) => b.mtime - a.mtime);
   projects = out;
   renderProjects();
+  if (!root && startFn && started) startScreen();
 }
 function ago(ms) {
   if (!ms) return '';
@@ -2118,8 +2269,8 @@ async function trashProject(p) {
       await D.shell.trashItem(p.path);
       setHidden(p.path, false);
       const rec = load('ld.recent', []).filter(x => abs(x) !== p.path); save('ld.recent', rec);
-      if (p.path === root) { root = ''; current = null; files = []; renderFiles(); renderTabs(); $('titlename').textContent = 'LaTeX Desk'; pdfDoc = null; $('viewer').textContent = ''; const em = document.createElement('div'); em.id = 'empty'; em.textContent = 'Open a project to see the PDF here.'; $('viewer').append(em); loading = true; cm.swapDoc(CodeMirror.Doc('', 'stex')); loading = false; }
-      await scanProjects();
+      if (p.path === root) { root = ''; current = null; files = []; renderFiles(); renderTabs(); $('titlename').textContent = 'LaTeX Desk'; pdfDoc = null; pageEls = []; emptyPdf(); $('errnote').hidden = true; tabs = []; dirty = false; $('pages').hidden = true; loading = true; cm.swapDoc(CodeMirror.Doc('', 'stex')); loading = false; }
+      startScreen(); await scanProjects();
       setStatus('Moved “' + base(p.path) + '” to the Trash. You can get it back from the macOS Trash.');
     } catch (e) { setStatus('Couldn’t move it to the Trash: ' + e.message); }
   };
@@ -2277,8 +2428,10 @@ $('addblank').onclick = async () => {
   if (!s) { addErr('Type a project name.'); return; }
   pendingCat = $('addcat').value === '__new__' ? '' : $('addcat').value;
   if (await D.fs.exists(home + '/LaTeX/' + s)) { addErr('~/LaTeX/' + s + ' already exists. Pick another name, or use Existing folder to open it.'); return; }
-  $('addpanel').hidden = true; $('addname').value = ''; $('addwhere').textContent = '';
-  await openProject('~/LaTeX/' + s, true);
+  $('addpanel').hidden = true; $('addwhere').textContent = '';
+  const name = $('addname').value.trim(); $('addname').value = '';
+  await openProject('~/LaTeX/' + s, true, false, name);
+  if (root === home + '/LaTeX/' + s && !pdfDoc) compile();
 };
 $('addol').onclick = async () => {
   const tok = $('addtoken').value.trim();
@@ -2296,6 +2449,19 @@ $('addol').onclick = async () => {
 };
 $('addzip').onclick = () => { pendingCat = $('addcat').value === '__new__' ? '' : $('addcat').value; $('addpanel').hidden = true; $('zipin').click(); };
 $('adddocx').onclick = () => { pendingCat = $('addcat').value === '__new__' ? '' : $('addcat').value; $('addpanel').hidden = true; $('docin').click(); };
+// Return in a field presses that pane's button.
+document.querySelectorAll('#addpanel .pane').forEach(p => p.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input') && !e.isComposing) { e.preventDefault(); (e.target.id === 'addfolder' ? $('addopen') : p.querySelector('.go')).click(); } }));
+document.querySelectorAll('[data-start]').forEach(b => { b.onclick = async () => { if ($('addpanel').hidden) await $('projAdd').onclick(); if (!$('addpanel').hidden) addTab(b.dataset.start); }; });
+// The Mac's own folder window.
+$('addpick').onclick = async () => {
+  const b = $('addpick'); if (b.disabled) return;
+  b.disabled = true; addErr('');
+  const r = await sh(`osascript -e 'activate' -e 'POSIX path of (choose folder with prompt "Choose the folder with your paper")'`, {timeout: 600000});
+  b.disabled = false;
+  const f = (r.stdout || '').trim().replace(/(.)\/$/, '$1');
+  if (r.code === 0 && f) { $('addfolder').value = tilde(f); $('addopen').click(); }
+  else if (!/-128|cancel/i.test(r.out)) addErr('The folder window didn’t open. Type the folder’s path below instead.');
+};
 $('addopen').onclick = async () => {
   const f = $('addfolder').value.trim();
   if (!f) { addErr('Type the folder’s path.'); return; }
@@ -2335,7 +2501,7 @@ $('engine').value = load('ld.engine', 'pdf');
 $('engine').onchange = () => save('ld.engine', $('engine').value);
 $('auto').checked = load('ld.auto', true);
 $('auto').onchange = () => save('ld.auto', $('auto').checked);
-addEventListener('beforeunload', () => { if (dirty && D?.fs && current) D.fs.writeFile(join(root, current), cm.getValue(), 'utf8'); });
+addEventListener('beforeunload', () => { keepPlace(); if (dirty && D?.fs && current) D.fs.writeFile(join(root, current), cm.getValue(), 'utf8'); });
 // Save on a timer too, so nothing is lost.
 setInterval(() => { if (dirty) saveFile(false, true); }, 30000);
 
@@ -2365,6 +2531,8 @@ const COMMANDS = [
   {id: 'editor', label: 'View: editor only', key: 'Mod+2', run: () => setView('editor')},
   {id: 'pdf', label: 'View: PDF only', key: 'Mod+3', run: () => setView('pdf')},
   {id: 'side', label: 'Show or hide files and outline', key: 'Mod+\\', run: () => toggleSide()},
+  {id: 'bigger', label: 'Larger text (or PDF, after a click in it)', key: 'Mod+=', run: () => pdfFocused && pdfDoc ? $('zin').click() : resize(1)},
+  {id: 'smaller', label: 'Smaller text (or PDF, after a click in it)', key: 'Mod+-', run: () => pdfFocused && pdfDoc ? $('zout').click() : resize(-1)},
   {id: 'closetab', label: 'Close this file’s tab', key: 'Mod+Alt+W', run: () => current && closeTab(current)},
   {id: 'savepdf', label: 'Export: save the PDF', run: () => exportPdf()},
   {id: 'arxiv', label: 'Export: submission package for arXiv or a journal (.zip)', run: () => exportZip()},
@@ -2385,9 +2553,10 @@ function runCommand(id) {
   lastRun = {id, t: now};
   COMMANDS.find(c => c.id === id)?.run();
 }
-const keyLabel = k => !k ? '' : MAC ? k.replace('Mod', '⌘').replace('Shift', '⇧').replace('Alt', '⌥').replace('Enter', '↵').replace(/\+/g, '') : k.replace('Mod', 'Ctrl');
+const keyLabel = k => !k ? '' : MAC ? k.replace('=', 'PLUS').replace('Mod', '⌘').replace('Shift', '⇧').replace('Alt', '⌥').replace('Enter', '↵').replace(/\+/g, '').replace('PLUS', '+') : k.replace('Mod', 'Ctrl').replace('=', '+');
 function matchKey(e, k) {
   const p = k.split('+'), key = p.pop();
+  if (key === '=' || key === '-') return (MAC ? e.metaKey && !e.ctrlKey : e.ctrlKey) && !e.altKey && (key === '=' ? '=+' : '-_').includes(e.key);
   if ((MAC ? e.metaKey : e.ctrlKey) !== p.includes('Mod') || e.shiftKey !== p.includes('Shift') || e.altKey !== p.includes('Alt')) return false;
   const code = {'/': 'Slash', '\\': 'Backslash', ',': 'Comma'}[key] || (/^[A-Z]$/.test(key) ? 'Key' + key : /^\d$/.test(key) ? 'Digit' + key : key);
   // Letters follow the keyboard layout; Option changes the letter macOS reports, so use the physical key there.
@@ -2404,7 +2573,7 @@ addEventListener('keydown', e => {
 }, true);
 
 // ---------- popovers and dialogs ----------
-const POPS = ['setpanel', 'inspanel', 'morepanel'];
+const POPS = ['filepanel', 'setpanel', 'inspanel', 'morepanel'];
 function closePops(except) { POPS.forEach(id => { if (id !== except) $(id).hidden = true; }); }
 function togglePop(id, btn) {
   const p = $(id); closePops(id);
@@ -2840,6 +3009,7 @@ const known = new Map();  // file -> its text on disk when it was last read or w
 function renderTabs() {
   const box = $('tabs'); box.textContent = '';
   tabs = tabs.filter(f => files.includes(f) || f === current);
+  if (root && current) save('ld.tabs.' + root, tabs);
   tabs.forEach(f => {
     const t = el('div', 'ftab' + (f === current ? ' on' : ''));
     const b = el('button', 'nm', (f === current && dirty ? '● ' : '') + base(f)); b.title = f; b.onclick = () => f !== current && openFile(f);
@@ -2865,7 +3035,7 @@ cm.on('changes', () => {
   clearTimeout(idleTimer);
   idleTimer = setTimeout(async () => { if (!dirty) return; await saveFile(false, true); if (prefs.live && !dirty) compile(); }, 2500);
 });
-cm.on('cursorActivity', () => { const c = cm.getCursor(); $('pos').textContent = current ? 'Ln ' + (c.line + 1) + ', Col ' + (c.ch + 1) : ''; markOutline(); });
+cm.on('cursorActivity', () => { if (!loading) { clearTimeout(placeTimer); placeTimer = setTimeout(keepPlace, 800); } const c = cm.getCursor(); $('pos').textContent = current ? 'Ln ' + (c.line + 1) + ', Col ' + (c.ch + 1) : ''; markOutline(); });
 const seen = new Map();
 let lastLook = 0, looking = false, keptAt = 0;
 // Before taking in changes made by another program, such as an AI agent, keep the text as it was here.
@@ -3114,7 +3284,7 @@ $('hpdf').onclick = async () => {
     if ($('app').dataset.view === 'editor') setView('both');
     setTab('pdf');
     await showPdf(join(root, dir + '/changes.pdf'));
-    showingDiff = true;
+    showingDiff = true; $('errnote').hidden = true;
     $('diffnote').hidden = false;
     $('difftext').textContent = 'Changes since ' + (v.label ? '“' + v.label + '”' : new Date(v.t).toLocaleString([], {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'})) + ': added in blue, removed in red.';
   } catch (e) { setStatus('Couldn’t make the marked-up PDF: ' + e.message); }
@@ -4181,7 +4351,7 @@ async function axOwn(job, v, mine) {
 }
 
 // The one menu for everything that isn't needed all the time.
-[['history', 'Version history'], ['check', 'Check paper'], ['cite', 'Add citation'], ['review', 'Comment or suggest'], null, ['savepdf', 'Save the PDF'], ['arxiv', 'Submission package (.zip)'], null, ['overleaf', 'Overleaf settings'], ['settings', 'Settings'], ['agent', 'Use your own AI agent'], ['help', 'Shortcuts']].forEach(x => {
+[['history', 'Version history'], ['check', 'Check paper'], ['cite', 'Find citation'], ['review', 'Comment or suggest'], null, ['savepdf', 'Save the PDF'], ['arxiv', 'Submission package (.zip)'], null, ['overleaf', 'Overleaf settings'], ['settings', 'Settings'], ['agent', 'Use your own AI agent'], ['help', 'Shortcuts and tips']].forEach(x => {
   if (!x) { $('morepanel').append(el('hr')); return; }
   const c = COMMANDS.find(c => c.id === x[0]), b = el('button', 'mi', x[1]);
   if (c.key) b.append(el('kbd', '', keyLabel(c.key)));
@@ -4461,7 +4631,11 @@ $('morebtn').onclick = () => togglePop('morepanel', $('morebtn'));
 $('insbtn').onclick = () => togglePop('inspanel', $('insbtn'));
 $('sidebtn').onclick = toggleSide; $('palbtn').onclick = () => openPalette('');
 $('fwdbtn').onclick = forwardSync; $('tabCheck').onclick = () => setTab('check');
-$('filesadd').onclick = e => { e.stopPropagation(); const h = !$('upload').hidden; $('upload').hidden = $('newfile').hidden = h; if (!h) $('newname').focus(); };
+$('filesadd').onclick = e => {
+  e.stopPropagation();
+  if (root) togglePop('filepanel', $('filesadd')); else setStatus('Open a project first.');
+};
+[['New file…', () => askName('file')], ['New folder…', () => askName('folder')], ['Upload files…', () => pickUpload()]].forEach(([n, run]) => { const b = el('button', 'mi', n); b.onclick = () => { closePops(); run(); }; $('filepanel').append(b); });
 $('palkey').textContent = keyLabel('Mod+P');
 [['fwdbtn', 'forward'], ['compile', 'compile'], ['sidebtn', 'side']].forEach(([b, id]) => { const c = COMMANDS.find(c => c.id === id); $(b).title = c.label + ' (' + keyLabel(c.key) + ')'; });
 function openHelp() {
@@ -4524,12 +4698,12 @@ async function boot() {
   const start = async () => {
     if (started) return;
     started = true;
-    if ($('gate')) { viewer.textContent = ''; const em = document.createElement('div'); em.id = 'empty'; em.textContent = 'Compile to see the PDF here.'; viewer.append(em); }
+    if ($('gate')) emptyPdf();
     try { home = await D.os.homedir(); } catch (e) { home = ''; }
     const last = load('ld.last', '');
-    if (last) { $('path').value = last; openProject(last, false); }
+    if (last) { $('path').value = last; openProject(last, false).finally(startScreen); }
     else $('path').value = '~/LaTeX/my-paper';
-    if (!last) { setStatus('Ready. Click ＋ Add under Projects to start.'); scanProjects(); }
+    if (!last) { setStatus('Ready.'); startScreen(); scanProjects(); }
     D.Menu.setApplicationMenu([
       {role: 'editMenu'},
       {label: 'LaTeX', submenu: ['save', 'compile', 'forward', 'nexterr', '', 'cite', 'review', 'check', 'history', '', 'savepdf', 'arxiv', 'sync'].map(menuItem)},
@@ -4547,7 +4721,7 @@ async function boot() {
   const b = document.createElement('button'); b.className = 'go'; b.textContent = 'Allow access';
   b.onclick = async () => {
     const r = await D.permissions.request(['full-access']).catch(() => ({}));
-    if (r['full-access'] === 'granted') { viewer.textContent = ''; setStatus('Access granted.'); const em = document.createElement('div'); em.id = 'empty'; em.textContent = 'Compile to see the PDF here.'; viewer.append(em); start(); }
+    if (r['full-access'] === 'granted') { emptyPdf(); setStatus('Access granted.'); start(); }
     else p.textContent = 'Without full access the app can’t open files or compile. You can change this in the app’s Permissions.';
   };
   g.append(p, b); viewer.append(g);
