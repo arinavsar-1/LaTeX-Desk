@@ -22,6 +22,7 @@ A LaTeX editor that runs on your own Mac. Edit, compile and see the PDF side by 
 - **Ask Claude or OpenAI:** ask about your paper or have its LaTeX errors fixed, with your own Anthropic or OpenAI API key. You approve each change. Optional, and [use it with care](#ask-claude-or-openai).
 - **Your own AI agent:** papers are ordinary folders, so an agent such as Claude Code [can work on them too](#use-your-own-ai-agent).
 - **Overleaf:** two-way sync through Overleaf's Git access.
+- **Make it yours:** night mode on or off, interface styles from 1991 to 2025, and [color themes for the editor](#night-mode-styles-and-editor-colors).
 
 ## What you need
 
@@ -61,6 +62,28 @@ If `latex-desk` isn't found after installing, use `python3 -m latex_desk`.
 Click **＋ Add** under Projects to start. Keep your papers in a folder called `LaTeX` in your home folder, because macOS can block access to Documents, Desktop, Downloads and iCloud.
 
 To use a browser instead of the app, run `latex-desk --tab`. `latex-desk --help` lists the other options.
+
+### Night mode, styles and editor colors
+
+These are in Settings (**LaTeX Desk** → Settings… in the menu bar, **•••** → Settings, or ⌘,), and change right away. They work in any combination.
+
+- **Night mode:** Off, On, or Same as this Mac. You can also type "night" in the search box at the top.
+- **Interface style:** LaTeX Desk's own look, or one of eight drawn in the manner of its time. Each has a day and a night version.
+
+  | Style | After |
+  | --- | --- |
+  | 1991 · Black and white | [Mac System 7](https://en.wikipedia.org/wiki/System_7) |
+  | 1995 · Gray bevels | [Windows 95](https://en.wikipedia.org/wiki/Windows_95) |
+  | 2001 · Glossy blue | [Aqua, in Mac OS X 10.0](https://en.wikipedia.org/wiki/Mac_OS_X_10.0) |
+  | 2001 · Blue and green | [Luna, in Windows XP](https://en.wikipedia.org/wiki/Windows_XP_visual_styles) |
+  | 2011 · Leather and linen | [Skeuomorphic apps](https://en.wikipedia.org/wiki/Skeuomorph), as in Mac OS X Lion |
+  | 2013 · Flat | [Flat design](https://en.wikipedia.org/wiki/Flat_design), as in iOS 7 |
+  | 2014 · Paper and shadow | [Material Design](https://en.wikipedia.org/wiki/Material_Design) |
+  | 2025 · Glass | [Liquid Glass](https://en.wikipedia.org/wiki/Liquid_Glass) |
+
+- **Editor colors:** Solarized, Gruvbox and High contrast follow night mode. Paper is always light. Nord, Dracula, Monokai, Blue screen, Green terminal and Amber terminal are always dark. Some colors are a little stronger than in the original themes, so that math and comments stay easy to read.
+
+The PDF always keeps its real colors.
 
 ### Overleaf sync
 
@@ -166,11 +189,11 @@ As with any LaTeX editor, only compile papers from people you trust.
 
 ## Status
 
-Beta, and made for macOS. On Linux it opens in a browser, without spelling, the 🤖 button or a saved Overleaf token. It doesn't run on Windows.
+Made for macOS. On Linux it opens in a browser, without spelling, the 🤖 button or a saved Overleaf token. It doesn't run on Windows.
 
 To run the tests from a copy of this repository: `pip install -e .`, then `python -m unittest discover tests`.
 
-LaTeX Desk is not affiliated with Overleaf, Anthropic or OpenAI.
+LaTeX Desk is not affiliated with Overleaf, Anthropic, OpenAI, Apple, Microsoft or Google.
 
 ## License
 

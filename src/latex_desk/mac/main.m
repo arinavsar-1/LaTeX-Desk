@@ -26,12 +26,28 @@
   return menu;
 }
 
-// The page's own menus sit between Edit and Window. `extra` comes from desktop.js.
-- (void)buildMenus:(NSArray *)extra {
+// One item of the page's own. Picking it runs the page's command.
+- (void)addPageItem:(NSDictionary *)i to:(NSMenu *)menu {
+  NSMenuItem *item = [self add:i[@"label"] action:@selector(pick:) key:i[@"key"] ?: @"" to:menu];
+  item.target = self;
+  item.tag = [i[@"id"] integerValue];
+  NSEventModifierFlags f = 0;
+  if ([i[@"cmd"] boolValue]) f |= NSEventModifierFlagCommand;
+  if ([i[@"shift"] boolValue]) f |= NSEventModifierFlagShift;
+  if ([i[@"alt"] boolValue]) f |= NSEventModifierFlagOption;
+  item.keyEquivalentModifierMask = f;
+}
+
+// The page's own menus sit between Edit and Window, and Settings under LaTeX Desk. Both come from desktop.js.
+- (void)buildMenus:(NSArray *)extra settings:(NSDictionary *)settings {
   NSMenu *bar = [NSMenu new];
   NSMenu *app = [self submenu:@"LaTeX Desk" of:bar];
   [self add:@"About LaTeX Desk" action:@selector(orderFrontStandardAboutPanel:) key:@"" to:app];
   [app addItem:NSMenuItem.separatorItem];
+  if (settings[@"id"]) {
+    [self addPageItem:settings to:app];
+    [app addItem:NSMenuItem.separatorItem];
+  }
   [self add:@"Hide LaTeX Desk" action:@selector(hide:) key:@"h" to:app];
   [self add:@"Hide Others" action:@selector(hideOtherApplications:) key:@"h" to:app].keyEquivalentModifierMask = NSEventModifierFlagCommand | NSEventModifierFlagOption;
   [self add:@"Show All" action:@selector(unhideAllApplications:) key:@"" to:app];
@@ -50,15 +66,8 @@
   for (NSDictionary *m in extra) {
     NSMenu *menu = [self submenu:m[@"label"] of:bar];
     for (NSDictionary *i in m[@"items"]) {
-      if (!i[@"id"]) { [menu addItem:NSMenuItem.separatorItem]; continue; }
-      NSMenuItem *item = [self add:i[@"label"] action:@selector(pick:) key:i[@"key"] ?: @"" to:menu];
-      item.target = self;
-      item.tag = [i[@"id"] integerValue];
-      NSEventModifierFlags f = 0;
-      if ([i[@"cmd"] boolValue]) f |= NSEventModifierFlagCommand;
-      if ([i[@"shift"] boolValue]) f |= NSEventModifierFlagShift;
-      if ([i[@"alt"] boolValue]) f |= NSEventModifierFlagOption;
-      item.keyEquivalentModifierMask = f;
+      if (i[@"id"]) [self addPageItem:i to:menu];
+      else [menu addItem:NSMenuItem.separatorItem];
     }
   }
 
@@ -85,7 +94,7 @@
 }
 
 - (void)applicationDidFinishLaunching:(NSNotification *)n {
-  [self buildMenus:@[]];
+  [self buildMenus:@[] settings:nil];
 
   WKWebViewConfiguration *c = [WKWebViewConfiguration new];
   [c.userContentController addScriptMessageHandler:self name:@"desk"];
@@ -156,7 +165,9 @@
 - (void)userContentController:(WKUserContentController *)u didReceiveScriptMessage:(WKScriptMessage *)m {
   if (!m.frameInfo.mainFrame || ![m.body isKindOfClass:NSDictionary.class]) return;
   NSArray *menus = m.body[@"menus"];
-  if ([menus isKindOfClass:NSArray.class]) { self.ready = YES; [self buildMenus:menus]; }
+  NSDictionary *settings = m.body[@"settings"];
+  if (![settings isKindOfClass:NSDictionary.class]) settings = nil;
+  if ([menus isKindOfClass:NSArray.class]) { self.ready = YES; [self buildMenus:menus settings:settings]; }
 }
 
 // ---------- pages, links and file pickers ----------

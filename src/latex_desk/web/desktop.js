@@ -114,7 +114,9 @@
   async function setApplicationMenu(template) {
     if (!shell) return;
     picks = [];
-    shell.postMessage({menus: (template || []).filter(m => m.submenu).map(m => ({label: m.label, items: m.submenu.map(nativeItem)}))});
+    // Settings goes where Mac apps keep it, in the menu named after the app, so it needs no menu of its own.
+    const all = (template || []).filter(m => m.submenu), settings = all.find(m => m.label === 'Settings');
+    shell.postMessage({settings: settings ? nativeItem(settings.submenu[0]) : {}, menus: all.filter(m => m !== settings).map(m => ({label: m.label, items: m.submenu.map(nativeItem)}))});
   }
   if (shell) window.latexDesk = {
     pick: id => picks[id - 1]?.(),

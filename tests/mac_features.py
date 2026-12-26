@@ -71,6 +71,9 @@ class Page:
     def text(self, i):
         return self.js("return document.getElementById(arguments[0]).textContent", i)
 
+    def value(self, i):
+        return self.js("return document.getElementById(arguments[0]).value", i)
+
     def shown(self, i):
         return self.js("return !document.getElementById(arguments[0]).hidden", i)
 
@@ -126,10 +129,10 @@ def citations(p):
         ("arXiv:2207.14220v1", "Catalog of spiral arm tangents", "Vallee2022"),
     ):
         p.editor("c.setCursor({line:5,ch:0})")
-        p.command("Add a citation")
+        p.command("Find a citation")
         p.fill("cin", asked)
         wait(lambda: p.shown("cprev") or not re.search("^(Looking|$)", p.text("cmsg")), 40)
-        got = p.text("cprev") if p.shown("cprev") else p.text("cmsg")
+        got = p.value("cprev") if p.shown("cprev") else p.text("cmsg")
         check("looks up " + asked, title.lower() in got.lower().replace("{", "").replace("}", "") and key in got, got[:600])
         check("  and tidies it", "<" not in got and not re.search(r"author\s*=\s*\{\s*and ", got), got[:600])
         print(got[:300])
@@ -138,8 +141,10 @@ def citations(p):
         wait(lambda: not p.shown("citebox"), 8)
     bib = (PAPER / "refs.bib").read_text() if (PAPER / "refs.bib").exists() else ""
     check("adds the entries to refs.bib", len(re.findall(r"^@", bib, re.M)) >= 3, bib[:300])
-    check("cites them in the text", p.editor("return c.getValue()").count("\\citep{") == 4)
-    p.command("Add a citation")
+    check("leaves the paper's text alone", "\\cite" not in p.editor("return c.getValue()"))
+    # Cite them all by hand, so that compiling has something to look up.
+    p.editor("c.replaceRange('\\\\cite{'+arguments[0]+'}\\n',{line:5,ch:0})", ",".join(re.findall(r"^@\w+\{([^,]+),", bib, re.M)))
+    p.command("Find a citation")
     p.fill("cin", "10.1038/this-is-not-a-real-doi-0000")
     msg = wait(lambda: re.search("No paper|Couldn", p.text("cmsg")), 40)
     check("says so when a DOI doesn't exist", msg and "No paper" in p.text("cmsg"), p.text("cmsg"))
@@ -149,16 +154,15 @@ def citations(p):
 def arxiv_fallback(p):
     """With doi.org out of reach, arXiv papers still work."""
     p.js("const f=window.fetch;window.fetch=(u,o)=>{if(String(u).endsWith('/exec')&&o.body.includes('doi.org'))o={...o,body:o.body.replace('https://doi.org/','https://doi.invalid/')};return f(u,o)};window.__fetch=f")
-    p.command("Add a citation")
+    p.command("Find a citation")
     p.fill("cin", "arXiv:1706.03762")
     wait(lambda: p.shown("cprev") or not re.search("^(Looking|$)", p.text("cmsg")), 60)
-    check("falls back to arxiv.org", "eprint" in p.text("cprev"), p.text("cmsg"))
-    print(p.text("cprev")[:300])
+    check("falls back to arxiv.org", "eprint" in p.value("cprev"), p.text("cmsg"))
+    print(p.value("cprev")[:300])
     p.js("window.fetch=window.__fetch;document.querySelector('[data-close=citebox]').click()")
 
 
 def compiles(p):
-    p.editor("c.setValue(c.getValue().replaceAll('\\\\citep{','\\\\cite{'))")
     p.click("compile")
     time.sleep(1)
     done = wait(lambda: p.text("compile") == "Recompile" and re.search("Compiled|error|isn", p.text("status")), 120)
@@ -167,6 +171,32 @@ def compiles(p):
     check("compiles with the citations", done and "Compiled" in p.text("status"), p.text("status"))
     check("no citation is left undefined", "undefined citations" not in log and "There were undefined references" not in log, log[-800:])
     p.shot("compiled")
+
+
+def looks(p):
+    """Interface styles, night mode and editor themes, as Safari draws them."""
+    pick = "const p=document.getElementById(arguments[0]);p.value=arguments[1];p.onchange();return p.value===arguments[1]"
+    page = "return getComputedStyle(document.documentElement).colorScheme"
+    back = "return getComputedStyle(document.querySelector('.CodeMirror')).backgroundColor"
+    names = [n for n in p.js("return [...document.getElementById('p-ui').options].map(o=>o.value)") if n]
+    check("offers eight styles", len(names) == 8, names)
+    seen = set()
+    for n in names:
+        p.js(pick, "p-ui", n)
+        for theme, scheme in (("dark", "dark"), ("light", "light")):
+            p.js(pick, "p-theme", theme)
+            check("%s, night mode %s" % (n, theme), p.js(page) == scheme, p.js(page))
+        seen.add(p.js("const s=getComputedStyle(document.getElementById('projbtn'));return s.backgroundImage+s.backgroundColor+s.boxShadow+s.borderRadius+s.fontFamily"))
+        check(n + " fits the window", p.js("return document.documentElement.scrollWidth<=innerWidth&&document.querySelector('footer').getBoundingClientRect().bottom<=innerHeight+1"))
+        time.sleep(0.4)
+        end = p.js("const c=document.querySelector('.CodeMirror');return c.querySelector('.CodeMirror-lines').getBoundingClientRect().right-c.getBoundingClientRect().right")
+        check(n + " shows whole lines", end <= 1, end)
+        p.shot("look-" + n)
+    check("every style looks different", len(seen) == 8, len(seen))
+    p.js(pick, "p-ui", "")
+    p.js(pick, "p-editor", "nord")
+    check("a dark editor theme works by day", p.js(back) == "rgb(46, 52, 64)", p.js(back))
+    p.js(pick, "p-editor", "")
 
 
 def token(p, secret):
@@ -227,7 +257,7 @@ def main():
     secret = "made-up-token-" + os.urandom(6).hex()
     p = Page()
     p.open()
-    for step in [compiles] if full else [spelling, citations, arxiv_fallback, compiles, lambda q: token(q, secret)]:
+    for step in [compiles] if full else [spelling, citations, arxiv_fallback, compiles, looks, lambda q: token(q, secret)]:
         run(step, p)
     p.close()
     if not full:
