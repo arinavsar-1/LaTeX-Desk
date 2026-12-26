@@ -169,6 +169,30 @@ def compiles(p):
     p.shot("compiled")
 
 
+def looks(p):
+    """Interface styles, night mode and editor themes, as Safari draws them."""
+    pick = "const p=document.getElementById(arguments[0]);p.value=arguments[1];p.onchange();return p.value===arguments[1]"
+    page = "return getComputedStyle(document.documentElement).colorScheme"
+    back = "return getComputedStyle(document.querySelector('.CodeMirror')).backgroundColor"
+    names = [n for n in p.js("return [...document.getElementById('p-ui').options].map(o=>o.value)") if n]
+    check("offers eight styles", len(names) == 8, names)
+    seen = set()
+    for n in names:
+        p.js(pick, "p-ui", n)
+        for theme, scheme in (("dark", "dark"), ("light", "light")):
+            p.js(pick, "p-theme", theme)
+            check("%s, night mode %s" % (n, theme), p.js(page) == scheme, p.js(page))
+        seen.add(p.js("const s=getComputedStyle(document.getElementById('projbtn'));return s.backgroundImage+s.backgroundColor+s.boxShadow+s.borderRadius+s.fontFamily"))
+        check(n + " fits the window", p.js("return document.documentElement.scrollWidth<=innerWidth&&document.querySelector('footer').getBoundingClientRect().bottom<=innerHeight+1"))
+        time.sleep(0.4)
+        p.shot("look-" + n)
+    check("every style looks different", len(seen) == 8, len(seen))
+    p.js(pick, "p-ui", "")
+    p.js(pick, "p-editor", "nord")
+    check("a dark editor theme works by day", p.js(back) == "rgb(46, 52, 64)", p.js(back))
+    p.js(pick, "p-editor", "")
+
+
 def token(p, secret):
     p.command("Overleaf settings")
     wait(lambda: p.shown("olpanel"))
@@ -227,7 +251,7 @@ def main():
     secret = "made-up-token-" + os.urandom(6).hex()
     p = Page()
     p.open()
-    for step in [compiles] if full else [spelling, citations, arxiv_fallback, compiles, lambda q: token(q, secret)]:
+    for step in [compiles] if full else [spelling, citations, arxiv_fallback, compiles, looks, lambda q: token(q, secret)]:
         run(step, p)
     p.close()
     if not full:

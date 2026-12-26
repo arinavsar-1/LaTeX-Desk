@@ -1282,3 +1282,14 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 By Michael Williamson, BSD-2-Clause (the package has no license file of its own;
 the terms are the same as mammoth.js above).
 https://github.com/mwilliamson/dingbat-to-unicode
+
+==============================================================================
+Editor color themes
+==============================================================================
+
+Some editor themes in index.html use colors adapted from these. No code is copied.
+Solarized by Ethan Schoonover: https://github.com/altercation/solarized
+Gruvbox by Pavel Pertsev: https://github.com/morhetz/gruvbox
+Nord by Sven Greb: https://github.com/nordtheme/nord
+Dracula by Zeno Rocha: https://github.com/dracula/dracula-theme
+Monokai by Wimer Hazenberg: https://monokai.pro

@@ -9,6 +9,7 @@
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f3f4f6,#16181c);--panel:light-dark(#ffffff,#1e2126);--ink:light-dark(#1b1e23,#e8eaee);--mute:light-dark(#646b75,#9aa1ab);--line:light-dark(#dde1e6,#2c3037);--acc:#1f8a4c;--acct:light-dark(#1a7a43,#5fd08c);--acc2:light-dark(#e7f4ec,#173626);--err:light-dark(#b42318,#ff7a6e);--warn:light-dark(#9a6700,#e3b341);--pdfbg:light-dark(#d9dce1,#0f1114)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root[data-night=off]{color-scheme:light!important}:root[data-night=on]{color-scheme:dark!important}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column}
@@ -24,6 +25,14 @@ select,input[type=text]{background:var(--panel);border:1px solid var(--line);bor
 <script src="desktop.js"></script>
 </head>
 <body>
+<script>
+// Put the chosen look on before anything is drawn, so the window doesn't flash. applyPrefs() keeps it up to date.
+window.ldLook = p => {
+  const d = document.documentElement.dataset, set = (k, v) => { if (v) d[k] = v; else delete d[k]; };
+  set('night', {light: 'off', dark: 'on'}[p.theme]); set('ui', p.ui); set('editor', p.editor);
+};
+try { ldLook(JSON.parse(localStorage.getItem('ld.prefs')) || {}); } catch (e) {}
+</script>
 <style>
 #titlebar{height:28px;display:flex;align-items:center;justify-content:center;background:var(--panel);app-region:drag;-webkit-app-region:drag;user-select:none}
 #titlebar h1{margin:0;font-size:13px;font-weight:600;color:var(--mute)}
@@ -91,7 +100,10 @@ label.chk{display:flex;align-items:center;gap:5px;font-size:13px;color:var(--mut
   <label class="set"><span>Check spelling</span><input type="checkbox" id="p-spell"></label>
   <p id="spellnote" hidden>Spelling couldn’t start on this Mac. Tick the box again to retry.</p>
   <label class="set"><span>Back up to iCloud</span><input type="checkbox" id="cloud" checked></label>
-  <label class="set"><span>Appearance</span><select id="p-theme"><option value="auto">Match system</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+  <hr>
+  <label class="set"><span>Night mode</span><select id="p-theme"><option value="light">Off</option><option value="dark">On</option><option value="auto">Same as this Mac</option></select></label>
+  <label class="set"><span>Interface style</span><select id="p-ui"><option value="">LaTeX Desk</option><option value="mono">1991 · Black and white</option><option value="bevel">1995 · Gray bevels</option><option value="aqua">2001 · Glossy blue</option><option value="luna">2001 · Blue and green</option><option value="craft">2011 · Leather and linen</option><option value="flat">2013 · Flat</option><option value="material">2014 · Paper and shadow</option><option value="glass">2025 · Glass</option></select></label>
+  <label class="set"><span>Editor colors</span><select id="p-editor"><option value="">Match the interface</option><optgroup label="Follow night mode"><option value="solarized">Solarized</option><option value="gruvbox">Gruvbox</option><option value="contrast">High contrast</option></optgroup><optgroup label="Always light"><option value="paper">Paper</option></optgroup><optgroup label="Always dark"><option value="nord">Nord</option><option value="dracula">Dracula</option><option value="monokai">Monokai</option><option value="bluescreen">Blue screen</option><option value="green">Green terminal</option><option value="amber">Amber terminal</option></optgroup></select></label>
   <div class="set"><span>Editor text size</span><span><button id="sizedn" aria-label="Smaller">−</button> <span id="sizeval"></span> <button id="sizeup" aria-label="Larger">+</button></span></div>
 </div>
 
@@ -103,7 +115,7 @@ main.noside #editorPane{grid-column:2}main.noside #split{grid-column:3}main.nosi
 main[data-view=editor]{grid-template-columns:var(--sw,210px) minmax(0,1fr) 0 0 var(--pw,200px)}
 main[data-view=pdf]{grid-template-columns:var(--sw,210px) 0 0 minmax(0,1fr) var(--pw,200px)}
 main[data-view=editor] #pdfPane,main[data-view=editor] #split,main[data-view=pdf] #editorPane,main[data-view=pdf] #split{visibility:hidden}
-kbd{font:12px/1 -apple-system,system-ui,sans-serif;color:var(--mute);margin-left:auto}
+kbd{font:12px/1 var(--ui,-apple-system,system-ui,sans-serif);color:var(--mute);margin-left:auto}
 #palbtn{flex:1 1 120px;max-width:380px;margin:0 auto;display:flex;align-items:center;gap:8px;color:var(--mute);background:var(--bg);text-align:left;font-size:13px;white-space:nowrap;overflow:hidden}
 #sidebtn{display:grid;place-items:center;padding:5px 9px}
 footer{display:flex;gap:16px;align-items:center;padding:4px 12px;border-top:1px solid var(--line);background:var(--panel);font-size:12px;color:var(--mute);white-space:nowrap}
@@ -334,23 +346,23 @@ aside.drop{outline:2px dashed var(--acc);outline-offset:-4px;background:var(--ac
 #dirty{color:var(--warn);font-size:12px}
 #tabbar .sp{flex:1}
 #editorWrap{flex:1;min-height:0;position:relative}
-.CodeMirror{position:absolute;inset:0;height:auto;font:13.5px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--panel);color:var(--ink)}
-.CodeMirror-gutters{background:var(--bg);border-right:1px solid var(--line)}
-.CodeMirror-linenumber{color:var(--mute)}
-.CodeMirror-cursor{border-left-color:var(--ink)}
-.CodeMirror-selected,.CodeMirror-focused .CodeMirror-selected{background:light-dark(#d6e7ff,#2f4466)!important}
-.CodeMirror-activeline-background{background:light-dark(#f3f6fa,#262b33)!important}
-.CodeMirror-activeline-gutter{background:light-dark(#eceff3,#262b33)!important}
-.CodeMirror-matchingbracket{color:inherit!important;background:light-dark(#d7f0df,#1e4a31);outline:none}
+.CodeMirror{position:absolute;inset:0;height:auto;font:13.5px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--ed-bg,var(--panel));color:var(--ed-ink,var(--ink))}
+.CodeMirror-gutters{background:var(--ed-gut,var(--bg));border-right:1px solid var(--ed-edge,var(--line))}
+.CodeMirror-linenumber{color:var(--ed-gutink,var(--mute))}
+.CodeMirror-cursor{border-left-color:var(--ed-ink,var(--ink))}
+.CodeMirror-selected,.CodeMirror-focused .CodeMirror-selected{background:var(--ed-sel,light-dark(#d6e7ff,#2f4466))!important}
+.CodeMirror-activeline-background{background:var(--ed-act,light-dark(#f3f6fa,#262b33))!important}
+.CodeMirror-activeline-gutter{background:var(--ed-act,light-dark(#eceff3,#262b33))!important}
+.CodeMirror-matchingbracket{color:inherit!important;background:var(--ed-brk,light-dark(#d7f0df,#1e4a31));outline:none}
 .CodeMirror-nonmatchingbracket{color:var(--err)!important}
-.cm-s-default .cm-tag{color:light-dark(#1d5fc4,#79b2ff)}
-.cm-s-default .cm-bracket{color:light-dark(#8a3ab9,#d2a8ff)}
-.cm-s-default .cm-keyword{color:light-dark(#b3541e,#ffa657)}
-.cm-s-default .cm-variable-2{color:light-dark(#003a7d,#ffe08a)}
+.cm-s-default .cm-tag{color:var(--ed-tag,light-dark(#1d5fc4,#79b2ff))}
+.cm-s-default .cm-bracket{color:var(--ed-bracket,light-dark(#8a3ab9,#d2a8ff))}
+.cm-s-default .cm-keyword{color:var(--ed-key,light-dark(#b3541e,#ffa657))}
+.cm-s-default .cm-variable-2{color:var(--ed-math,light-dark(#003a7d,#ffe08a))}
 .cm-s-default .cm-error{color:light-dark(#c01515,#ff9a92)}
-.cm-s-default .cm-comment{color:light-dark(#6a737d,#8b949e);font-style:italic}
-.cm-s-default .cm-string,.cm-s-default .cm-string-2{color:light-dark(#1f7a3f,#7ee2a0)}
-.cm-s-default .cm-atom,.cm-s-default .cm-number{color:light-dark(#0b7285,#66d9e8)}
+.cm-s-default .cm-comment{color:var(--ed-com,light-dark(#6a737d,#8b949e));font-style:italic}
+.cm-s-default .cm-string,.cm-s-default .cm-string-2{color:var(--ed-str,light-dark(#1f7a3f,#7ee2a0))}
+.cm-s-default .cm-atom,.cm-s-default .cm-number{color:var(--ed-num,light-dark(#0b7285,#66d9e8))}
 .errline{background:light-dark(#fde8e6,#3a1f1d)}
 .jumpline{background:light-dark(#fff3c4,#4a3f12)!important;transition:background .6s}
 .issues{flex:1;overflow:auto;font-size:12.5px;background:var(--panel)}
@@ -389,8 +401,8 @@ aside.drop{outline:2px dashed var(--acc);outline-offset:-4px;background:var(--ac
 #review .rv{border-bottom:1px solid var(--line);padding:6px 12px 8px}#review .iss{border:0;padding:0;display:block}#review .iss b{display:block;color:var(--mute);font-weight:500}#review .iss span{font-family:inherit;font-size:13px}#review .iss q{display:block;color:var(--mute);font-size:12px}
 #review del{color:var(--err)}#review ins{color:var(--acct);text-decoration:none}#review .row{display:flex;gap:6px;margin-top:6px}#review .row button{font-size:12px;min-height:26px;padding:2px 9px}#review .rvall{padding:0 12px 8px;border-bottom:1px solid var(--line)}
 .errs{width:12px}.edot{color:var(--err);font-size:10px;cursor:help;padding-left:1px}
-.iss em{display:block;font:12.5px/1.45 -apple-system,system-ui,sans-serif;color:var(--mute);margin-top:2px}
-.CodeMirror-hints{z-index:50;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.25);font:13px/1.5 -apple-system,system-ui,sans-serif;max-width:560px;max-height:17em;padding:4px}
+.iss em{display:block;font:12.5px/1.45 var(--ui,-apple-system,system-ui,sans-serif);color:var(--mute);margin-top:2px}
+.CodeMirror-hints{z-index:50;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.25);font:13px/1.5 var(--ui,-apple-system,system-ui,sans-serif);max-width:560px;max-height:17em;padding:4px}
 .CodeMirror-hint{color:var(--ink);border-radius:5px;padding:3px 8px;max-width:none;display:flex;gap:12px}
 .CodeMirror-hint b{font:600 12.5px/1.6 ui-monospace,Menlo,monospace;flex:none}.CodeMirror-hint span{color:var(--mute);overflow:hidden;text-overflow:ellipsis}
 li.CodeMirror-hint-active{background:var(--acc2);color:var(--acct)}
@@ -487,6 +499,171 @@ li.CodeMirror-hint-active{background:var(--acc2);color:var(--acct)}
 <p class="aw">⚠ Use with discretion. Agents can make mistakes, make up facts and citations, and delete things by accident. Check every change. If this paper syncs with Overleaf automatically, the agent’s changes go there too.</p>
 <p>While LaTeX Desk is open, Version history keeps the text from before an agent’s changes. It doesn’t keep figures. Journals have rules on AI in papers, for example <a href="https://journals.aas.org/author-llm-guidelines" target="_blank" rel="noopener">AAS</a>.</p></div></div></div>
 
+<style>
+/* ---------- interface styles: one look per era, each with a day and a night version ----------
+   Each style only sets variables; the shared rules below draw them. Rules in :where() stay weaker
+   than the app's own classes, so borderless rows and links keep their shape. */
+:root[data-ui]{
+  --sel:var(--acc2);--selink:var(--acct);--btn:var(--panel);--btnink:var(--ink);--bb:1px solid var(--line);--bh:var(--mute);--br:7px;--bsh:none;--bact:var(--bsh);
+  --go:var(--acc);--goink:#fff;--gob:1px solid var(--acc);--gosh:var(--bsh);--pr:10px;--pb:1px solid var(--line);--psh:0 8px 28px rgba(0,0,0,.3);
+  --inp:var(--bg);--ib:1px solid var(--line);--ir:7px;--ish:none;--head:var(--panel);--bars:var(--panel);--h2:none;--h2ink:var(--mute);--h2pad:10px 12px 6px;
+  --tb:var(--panel);--tbink:var(--mute);--list:none;--lsh:none;--rr:6px;--tab:var(--bg);--tabink:var(--ink);--tabsh:none;--wall:var(--pdfbg);--foot:var(--panel);--arrow:light-dark(#333,#ddd)}
+:root[data-ui] body{font-family:var(--ui)}
+:where(:root[data-ui]) button,:root[data-ui] #palbtn{background:var(--btn);border:var(--bb);border-radius:var(--br);box-shadow:var(--bsh)}
+:where(:root[data-ui]) button{color:var(--btnink)}
+:where(:root[data-ui]) button:hover{border-color:var(--bh)}
+:where(:root[data-ui]) button:active{box-shadow:var(--bact)}
+:root[data-ui] button.go{background:var(--go);color:var(--goink);border:var(--gob);box-shadow:var(--gosh)}
+:root[data-ui] :is(.mi,.pi,.f,.pj,.hv,.ol,.x,.x2,.iss,.tab,.ftab button,#olst,#zlabel,#cclear,#cforget,#scixforget,#projHidden,#cres2 button,#deskmenu button){box-shadow:none;text-shadow:none;border-radius:var(--rr)}
+:root[data-ui] :is(.pop,.box,#olpanel,#addpanel,#deskmenu,#imgbox,.CodeMirror-hints){border:var(--pb);border-radius:var(--pr);box-shadow:var(--psh)}
+:root[data-ui] :is(input[type=text],input[type=password],textarea:not(.CodeMirror textarea),#pgno){background:var(--inp);border:var(--ib);border-radius:var(--ir);box-shadow:var(--ish);color:var(--ink)}
+:root[data-ui] #palq{border-width:0 0 1px;border-radius:0;box-shadow:none}
+:root[data-ui] :is(select,#_){-webkit-appearance:none;appearance:none;color:var(--btnink);border:var(--bb);border-radius:var(--br);box-shadow:var(--bsh);padding-right:24px;
+  background:linear-gradient(45deg,transparent 50%,var(--arrow) 50%) calc(100% - 12px) 55%/5px 5px no-repeat,linear-gradient(-45deg,transparent 50%,var(--arrow) 50%) calc(100% - 7px) 55%/5px 5px no-repeat,var(--btn)}
+:root[data-ui] select option{background:light-dark(#fff,#222);color:light-dark(#000,#eee)}
+:root[data-ui] :is(.mi:hover,.pi.on,.hv.on,.f.on,.pj.on,.ol.on,#deskmenu button:not(:disabled):hover,#deskmenu button:focus,li.CodeMirror-hint-active){background:var(--sel);color:var(--selink)}
+:root[data-ui] :is(.mi:hover,.pi.on,.hv.on,.f.on,.pj.on,li.CodeMirror-hint-active) :is(kbd,small,span,.nm,.meta,.ic,b){color:inherit}
+:root[data-ui] :is(.f.on)::after{color:inherit;border-color:currentColor}
+:root[data-ui] :is(.tab.on,.ftab.on,#_){background:var(--tab);color:var(--tabink);box-shadow:var(--tabsh);border-radius:var(--rr)}
+:root[data-ui] .ftab.on button{color:inherit}
+:root[data-ui] #titlebar{background:var(--tb)}:root[data-ui] #titlebar h1{color:var(--tbink)}
+:root[data-ui] header{background:var(--head)}
+:root[data-ui] :is(#tabbar,#pdfbar,#findbar,#pdffind,.bar){background:var(--bars)}
+:root[data-ui] :is(aside h2,#_){background:var(--h2);color:var(--h2ink);padding:var(--h2pad)}
+:root[data-ui] :is(#files,#outline,#projList){background:var(--list);box-shadow:var(--lsh)}
+:root[data-ui] #viewer{background:var(--wall)}
+:root[data-ui] :is(#empty,#gate){background:var(--panel);color:var(--ink);border:var(--pb);border-radius:var(--pr);padding:14px 18px}
+:root[data-ui] #palbtn,:root[data-ui] #palbtn kbd{color:var(--btnink)}
+:root[data-ui] footer{background:var(--foot)}
+:root[data-ui] #mactex a{background:var(--go);color:var(--goink);border-radius:var(--br)}
+/* Square, always-visible scroll bars for the older styles. */
+:root:is([data-ui=mono],[data-ui=bevel],[data-ui=aqua],[data-ui=luna]) ::-webkit-scrollbar{width:15px;height:15px;background:var(--sbt)}
+:root:is([data-ui=mono],[data-ui=bevel],[data-ui=aqua],[data-ui=luna]) ::-webkit-scrollbar-thumb{background:var(--sb);border:var(--sbb);border-radius:var(--sbr,0);box-shadow:var(--sbs,none)}
+:root[data-ui] ::-webkit-scrollbar-corner{background:var(--panel)}
+:root[data-ui] #tabs::-webkit-scrollbar{display:none}
+
+/* 1991: black and white, after System 7 */
+:root[data-ui=mono]{--ui:Chicago,ChicagoFLF,Geneva,Verdana,sans-serif;--bg:light-dark(#eee,#1c1c1c);--panel:light-dark(#fff,#000);--ink:light-dark(#000,#fff);--mute:light-dark(#444,#c4c4c4);--line:light-dark(#000,#fff);
+  --acc:light-dark(#000,#fff);--acct:var(--ink);--acc2:light-dark(#e2e2e2,#333);--err:light-dark(#a80000,#ff8d85);--warn:light-dark(#6b4a00,#f0c04a);
+  --sel:var(--ink);--selink:var(--panel);--bh:var(--ink);--br:8px;--go:var(--panel);--goink:var(--ink);--gob:1px solid var(--ink);--gosh:0 0 0 2px var(--panel),0 0 0 4px var(--ink);
+  --pr:0;--psh:2px 2px 0 var(--ink);--inp:var(--panel);--ir:0;--rr:0;--tab:var(--ink);--tabink:var(--panel);--h2ink:var(--ink);--h2pad:4px 12px;
+  --h2:var(--stripes) 0 50%/100% 16px no-repeat,var(--panel);--stripes:repeating-linear-gradient(var(--panel) 0 1px,var(--ink) 1px 2px,var(--panel) 2px 4px);--tb:var(--stripes);--tbink:var(--ink);
+  --wall:repeating-conic-gradient(light-dark(#000,#fff) 0 25%,light-dark(#fff,#000) 0 50%) 0 0/2px 2px;--sbt:light-dark(#ccc,#444);--sb:var(--panel);--sbb:1px solid var(--ink)}
+:root[data-ui=mono] button:not(.go):active{background:var(--ink);color:var(--panel)}
+:root[data-ui=mono] header{padding-bottom:9px;gap:11px}
+:root[data-ui=mono] #titlebar h1{background:var(--panel);padding:0 10px}
+:root[data-ui=mono] aside h2{border-bottom:1px solid var(--line);font-size:12px;justify-content:center;text-align:center;min-height:30px;align-items:center;display:flex}
+:root[data-ui=mono] aside h2 span,:root[data-ui=mono] #outHead{flex:none}:root[data-ui=mono] aside h2 span{background:var(--panel);padding:0 8px;margin:0 auto}
+:root[data-ui=mono] #outHead{background:linear-gradient(90deg,transparent calc(50% - 38px),var(--panel) 0 calc(50% + 38px),transparent 0),var(--h2)}
+:root[data-ui=mono] #viewer .pg{box-shadow:2px 2px 0 var(--ink);outline:1px solid var(--ink)}
+
+/* 1995: gray bevels, after Windows 95 */
+:root[data-ui=bevel]{--ui:"MS Sans Serif","Microsoft Sans Serif",Tahoma,Geneva,sans-serif;--bg:light-dark(#d4d0c8,#2b2b2b);--panel:light-dark(#c0c0c0,#3c3c3c);--ink:light-dark(#000,#f2f2f2);--mute:light-dark(#3a3a3a,#c8c8c8);--line:light-dark(#808080,#1a1a1a);
+  --hi:light-dark(#fff,#6e6e6e);--lo:light-dark(#808080,#1e1e1e);--dk:light-dark(#000,#000);--acc:light-dark(#000080,#6fa0ff);--acct:light-dark(#000080,#a9c6ff);--acc2:light-dark(#d6dcf0,#2b3a5e);--err:light-dark(#960000,#ff948c);--warn:light-dark(#553c00,#f0c04a);
+  --out:inset -1px -1px 0 var(--dk),inset 1px 1px 0 var(--hi),inset -2px -2px 0 var(--lo);--in:inset 1px 1px 0 var(--lo),inset -1px -1px 0 var(--hi),inset 2px 2px 0 var(--dk);
+  --sel:light-dark(#000080,#2f55a8);--selink:#fff;--bb:1px solid transparent;--bh:transparent;--br:0;--bsh:var(--out);--bact:var(--in);--go:var(--panel);--goink:var(--ink);--gob:1px solid var(--dk);
+  --pr:0;--pb:1px solid var(--dk);--psh:inset 1px 1px 0 var(--hi),inset -2px -2px 0 var(--lo);--inp:light-dark(#fff,#1c1c1c);--ib:1px solid transparent;--ir:0;--ish:var(--in);--rr:0;
+  --navy:linear-gradient(90deg,light-dark(#000080,#1c2f6b),light-dark(#1a5fb0,#38609c));--tb:var(--navy);--tbink:#fff;--h2:var(--navy);--h2ink:#fff;--h2pad:4px 8px;--list:light-dark(#fff,#1c1c1c);--lsh:var(--in);
+  --tab:var(--panel);--tabsh:var(--out);--wall:light-dark(#008080,#0b3b3b);--ed-bg:light-dark(#fff,#1c1c1c);--sbt:light-dark(#dfdfdf,#2b2b2b);--sb:var(--panel);--sbs:var(--out)}
+:root[data-ui=bevel] :is(aside h2,#outHead){margin:3px 3px 0;border:0}:root[data-ui=bevel] #projPane h2 button{padding:0 6px;min-height:20px}
+:root[data-ui=bevel] :is(#files,#outline,#projList){margin:3px;padding:4px}
+:root[data-ui=bevel] :is(button,select){border-radius:0}
+:root[data-ui=bevel] footer{gap:4px;padding:3px}:root[data-ui=bevel] footer span:not(:empty){box-shadow:inset 1px 1px 0 var(--lo),inset -1px -1px 0 var(--hi);padding:2px 8px}
+:root[data-ui=bevel] .bar{--bars:var(--navy);color:#fff}:root[data-ui=bevel] .bar .x2{color:#000;background:#c0c0c0;box-shadow:inset -1px -1px 0 #000,inset 1px 1px 0 #fff;line-height:1;padding:2px 7px;min-height:22px}
+:root[data-ui=bevel] #hright .bar{--bars:var(--panel);color:var(--ink)}
+:root[data-ui=bevel] .modal{padding-left:23px}:root[data-ui=bevel] .box{padding:3px}
+:root[data-ui=bevel] #viewer{box-shadow:var(--in)}
+
+/* 2001: glossy blue, after Mac OS X's Aqua */
+:root[data-ui=aqua]{--ui:"Lucida Grande","Lucida Sans Unicode","Lucida Sans",Verdana,sans-serif;--bg:light-dark(#e9edf2,#22262c);--panel:light-dark(#f7f8fa,#2e333a);--ink:light-dark(#111,#eef1f5);--mute:light-dark(#505a66,#adb6c2);--line:light-dark(#b4bac2,#14171b);
+  --acc:light-dark(#1d6fd8,#4f9bf5);--acct:light-dark(#0b55b5,#8cc0ff);--acc2:light-dark(#d9e8fb,#213a5c);--warn:light-dark(#7a5100,#e9bc55);
+  --pin:repeating-linear-gradient(light-dark(#f8f8f9,#343940) 0 2px,light-dark(#eceef1,#2f343b) 2px 4px);--gloss:linear-gradient(light-dark(#fff,#616c78) 0,light-dark(#eef1f4,#4b5560) 48%,light-dark(#d5dbe2,#3a424b) 52%,light-dark(#fbfcfd,#586370) 100%);
+  --sel:light-dark(#2566c4,#2f6fc9);--selink:#fff;--btn:var(--gloss);--bb:1px solid light-dark(#8f98a3,#101316);--bh:light-dark(#4b7fc4,#7fb2f0);--br:999px;--bsh:0 1px 2px rgba(0,0,0,.28);--bact:inset 0 2px 5px rgba(0,0,0,.4);
+  --go:linear-gradient(#bfe0ff 0,#74b6f8 46%,#4c9ff3 54%,#a5dcff 100%);--goink:#04152b;--gob:1px solid #2a5da6;--gosh:0 1px 3px rgba(20,70,150,.55),inset 0 1px 0 #ffffffb0;
+  --pr:9px;--psh:0 10px 30px rgba(0,0,0,.42);--inp:light-dark(#fff,#1b1e23);--ir:4px;--ish:inset 0 1px 3px rgba(0,0,0,.25);--head:var(--pin);--bars:var(--pin);--foot:var(--pin);--tb:var(--pin);--tbink:var(--ink);--h2:var(--pin);--h2ink:var(--ink);--h2pad:8px 12px 7px;
+  --tab:linear-gradient(light-dark(#e4f1ff,#3c6aa1),light-dark(#a9d1fb,#2b578c));--tabink:light-dark(#0a2c55,#fff);--tabsh:0 0 0 1px light-dark(#7ba5d6,#1b3557);--rr:5px;--wall:light-dark(#8e9bad,#15181c);--ed-bg:light-dark(#fff,#23272d);
+  --sbt:light-dark(#e6e8eb,#1b1e22);--sb:linear-gradient(90deg,#a9d4ff,#4f9ff2 45%,#8ecbff);--sbb:1px solid #2f69b5;--sbr:8px}
+:root[data-ui=aqua] aside h2{border-bottom:1px solid var(--line)}
+
+/* 2001: blue and green, after Windows XP */
+:root[data-ui=luna]{--ui:Tahoma,"Trebuchet MS",Verdana,sans-serif;--bg:light-dark(#f5f3e6,#1e222b);--panel:light-dark(#ece9d8,#2a2f3b);--ink:light-dark(#000,#eef1f7);--mute:light-dark(#4f4d42,#b0b8c8);--line:light-dark(#aca899,#151821);
+  --acc:light-dark(#2a5bd0,#6f9bff);--acct:light-dark(#0b3fae,#a5c1ff);--acc2:light-dark(#dbe6fb,#26375f);--err:light-dark(#a01508,#ff9086);--warn:light-dark(#6b4a00,#f0c04a);
+  --sel:light-dark(#316ac5,#355fae);--selink:#fff;--btn:linear-gradient(light-dark(#fff,#4a5163),light-dark(#e5e3d6,#363c4b));--bb:1px solid light-dark(#003c74,#0c0f16);--bh:light-dark(#e08a00,#ffb84a);--br:3px;--bact:inset 0 2px 3px rgba(0,0,0,.3);
+  --go:linear-gradient(#347f34 0,#2f7a2f 12%,#2d7a2d 80%,#256625);--gob:1px solid #1d521d;--gosh:inset 0 1px 1px #ffffff70;
+  --blue:linear-gradient(light-dark(#1f63dc,#3a4a78) 0,light-dark(#0a52d6,#2c3a63) 12%,light-dark(#0b56dd,#2c3a63) 85%,light-dark(#0842b4,#1f2a4b));--pr:7px 7px 3px 3px;--pb:1px solid light-dark(#0842b4,#10162a);--psh:3px 4px 10px rgba(0,0,0,.4);
+  --inp:light-dark(#fff,#181b23);--ib:1px solid light-dark(#7f9db9,#4c5a76);--ir:0;--head:linear-gradient(light-dark(#f8f7f0,#323847),light-dark(#e2dfcc,#262b37));--tb:var(--blue);--tbink:#fff;--h2:var(--blue);--h2ink:#fff;--h2pad:6px 10px;
+  --list:light-dark(#fff,#1e222b);--rr:3px;--tab:light-dark(#fff,#404a63);--tabsh:inset 0 3px 0 #ffa42e,0 0 0 1px var(--line);--wall:linear-gradient(light-dark(#6f9be0,#1b2440),light-dark(#a9c5f0,#0f1424));--ed-bg:light-dark(#fff,#1e222b);
+  --sbt:light-dark(#f4f3ee,#181b23);--sb:linear-gradient(90deg,light-dark(#dbe6fd,#5a6a94),light-dark(#b9cdf9,#414e74));--sbb:1px solid light-dark(#98b0e8,#20273c);--sbr:3px}
+:root[data-ui=luna] .bar:not(#hright .bar){--bars:var(--blue);color:#fff}:root[data-ui=luna] .bar .x2{background:linear-gradient(#e58a6f,#c23a17);color:#fff;border:1px solid #fff;line-height:1;padding:1px 7px;min-height:22px}
+:root[data-ui=luna] aside h2{border-radius:6px 6px 0 0;margin:6px 6px 0}:root[data-ui=luna] #outHead{border:0}
+:root[data-ui=luna] :is(#files,#outline,#projList){margin:0 6px 6px;border:1px solid light-dark(#7f9db9,#151821);border-top:0;padding-top:4px}
+
+/* 2011: leather, linen and paper */
+:root[data-ui=craft]{--ui:"Helvetica Neue",Helvetica,Arial,sans-serif;--bg:light-dark(#e8dfcd,#1d1815);--panel:light-dark(#f4eee0,#2b2421);--ink:light-dark(#2b2018,#f2e9dc);--mute:light-dark(#66553f,#c0ae98);--line:light-dark(#c9b896,#120e0c);
+  --acc:light-dark(#8a4b1f,#d99a5b);--acct:light-dark(#7a3d14,#f0b981);--acc2:light-dark(#efdcbc,#453123);--err:light-dark(#a02316,#ff9084);--warn:light-dark(#76500a,#eebb55);
+  --sel:linear-gradient(light-dark(#8d5a34,#80512e),light-dark(#6d4021,#5f391d));--selink:#fff8ec;--btn:linear-gradient(light-dark(#fffdf6,#574840),light-dark(#e3d6ba,#3d322c));--bb:1px solid light-dark(#a8926b,#0e0b09);--bh:light-dark(#7c5d33,#a78461);--br:6px;
+  --bsh:0 1px 1px rgba(0,0,0,.25),inset 0 1px 0 light-dark(#fff,#ffffff26);--bact:inset 0 2px 5px rgba(0,0,0,.45);--go:linear-gradient(#457a31,#33651e);--gob:1px solid #234a12;--gosh:0 1px 2px rgba(0,0,0,.45),inset 0 1px 0 #ffffff55;
+  --hide:radial-gradient(rgba(255,235,205,.07) 1px,transparent 1.6px) 0 0/5px 5px,radial-gradient(rgba(0,0,0,.2) 1px,transparent 1.6px) 2px 3px/5px 5px,linear-gradient(light-dark(#7a4925,#4a2f1f),light-dark(#5b3318,#35200f));
+  --linen:repeating-linear-gradient(0deg,light-dark(#0000000a,#ffffff08) 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,light-dark(#0000000d,#0000002e) 0 1px,transparent 1px 3px),light-dark(#d9d3c6,#2b2725);
+  --pr:9px;--psh:0 12px 34px rgba(0,0,0,.55),inset 0 1px 0 light-dark(#fff,#ffffff1f);--inp:light-dark(#fffdf7,#1b1613);--ish:inset 0 1px 4px rgba(0,0,0,.28);--head:var(--hide);--tb:light-dark(#7a4925,#4a2f1f);--tbink:#fdf1df;--list:none;--h2ink:light-dark(#4e3c26,#d8c6ae);
+  --tab:light-dark(#fffaf0,#4b3a2f);--tabsh:0 1px 2px rgba(0,0,0,.35);--wall:var(--linen);--foot:linear-gradient(light-dark(#efe5cf,#332a25),light-dark(#dccdab,#241d1a));--ed-bg:light-dark(#fdf9ec,#211b18)}
+:root[data-ui=craft] header{border-bottom:1px solid #2a1709;box-shadow:inset 0 -5px 0 -4px #00000059;position:relative;padding-bottom:13px;--mute:#ecd9c0;--acct:#c6f0a8;--err:#ffd3cc;--warn:#ffe3a0}
+:root[data-ui=craft] header::after{content:"";position:absolute;left:0;right:0;bottom:4px;border-bottom:2px dashed #e6c79a99;pointer-events:none}
+:root[data-ui=craft] header button:not(#olst):not(.go){text-shadow:0 1px 0 light-dark(#fff,#000)}
+:root[data-ui=craft] aside{background:var(--linen)}:root[data-ui=craft] aside h2{text-shadow:0 1px 0 light-dark(#ffffffb0,#000)}
+:root[data-ui=craft] .f,:root[data-ui=craft] .pj,:root[data-ui=craft] .ol{border-radius:5px}
+
+/* 2013: flat */
+:root[data-ui=flat]{--ui:"Helvetica Neue",HelveticaNeue,Helvetica,Arial,sans-serif;--bg:light-dark(#f1f3f5,#15191d);--panel:light-dark(#fff,#1c2126);--ink:light-dark(#20262c,#eef2f5);--mute:light-dark(#5d6872,#a3afba);--line:light-dark(#dfe4e8,#2b323a);
+  --acc:light-dark(#0a6ebd,#45a5f0);--acct:light-dark(#0a62a9,#6dbcf8);--acc2:light-dark(#dceefb,#173a55);--sel:light-dark(#0a6ebd,#1767a3);--selink:#fff;--btn:light-dark(#eaeef1,#2b333b);--bb:1px solid transparent;--bh:transparent;--br:0;
+  --go:#1d7f46;--gob:1px solid transparent;--pr:0;--pb:0 solid;--psh:0 0 0 1px var(--line),0 0 0 6px rgba(0,0,0,.09);--ib:2px solid light-dark(#c9d1d8,#3a444e);--ir:0;--rr:0;--inp:var(--panel);
+  --head:light-dark(#2c3e50,#22303d);--tb:light-dark(#2c3e50,#22303d);--tbink:#fff;--h2ink:var(--acct);--tab:none;--tabink:var(--acct);--tabsh:inset 0 -3px 0 var(--acc);--wall:light-dark(#cfd6dc,#0e1114);--foot:light-dark(#2c3e50,#22303d)}
+:root[data-ui=flat] :is(header,footer){--ink:#fff;--mute:#d3dce4;--acct:#7fe3a6;--err:#ffb3aa;--warn:#ffd36b;--btn:#ffffff1f;--btnink:#fff;border:0}
+:root[data-ui=flat] button:hover{filter:brightness(1.08)}:root[data-ui=flat] aside h2{font-size:12px;letter-spacing:.06em;font-weight:500;text-transform:uppercase}
+
+/* 2014: paper and shadow, after Material Design */
+:root[data-ui=material]{--ui:Roboto,"Helvetica Neue",system-ui,sans-serif;--bg:light-dark(#f5f5f5,#121212);--panel:light-dark(#fff,#1f1f23);--ink:light-dark(#212121,#ececec);--mute:light-dark(#616161,#b0b0b0);--line:light-dark(#e0e0e0,#34343a);
+  --acc:light-dark(#3949ab,#8c9eff);--acct:light-dark(#303f9f,#aab6ff);--acc2:light-dark(#e8eaf6,#2b3054);--bb:1px solid transparent;--bh:transparent;--br:2px;--btn:light-dark(#fff,#2e2e34);
+  --bsh:0 1px 3px rgba(0,0,0,.3),0 1px 2px rgba(0,0,0,.2);--bact:0 5px 12px rgba(0,0,0,.4);--go:#c2185b;--gob:1px solid transparent;--gosh:0 2px 5px rgba(0,0,0,.4);--pr:2px;--pb:0 solid;--psh:0 10px 24px rgba(0,0,0,.35),0 6px 8px rgba(0,0,0,.2);
+  --ib:0 solid;--inp:light-dark(#f0f0f3,#2a2a30);--ir:2px 2px 0 0;--ish:inset 0 -2px 0 var(--acc);--rr:2px;--head:light-dark(#3949ab,#272b4a);--tb:light-dark(#303f9f,#1e2240);--tbink:#fff;--tab:none;--tabink:var(--acct);--tabsh:inset 0 -2px 0 light-dark(#c2185b,#ff80ab);--wall:light-dark(#dcdcdc,#0b0b0d)}
+:root[data-ui=material] header{border:0;box-shadow:0 2px 6px rgba(0,0,0,.35);position:relative;z-index:2;--ink:#fff;--mute:#dfe3ff;--acct:#b9f6ca;--err:#ffc4bd;--warn:#ffe082;--btn:#ffffff24;--btnink:#fff;--bsh:none}
+:root[data-ui=material] :is(button.go,.modal .row button){text-transform:uppercase;letter-spacing:.04em;font-size:13px;font-weight:500}
+:root[data-ui=material] button{transition:box-shadow .15s}
+
+/* 2025: glass panels over color */
+:root[data-ui=glass]{--ui:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;--bg:light-dark(#e9eef8,#1b2133);--panel:light-dark(#fbfcff,#1a2030);--ink:light-dark(#141a26,#f1f4fb);--mute:light-dark(#4c5669,#b4bdd0);--line:light-dark(#1b2a4a24,#ffffff24);
+  --acc:light-dark(#0a63d8,#5aa9ff);--acct:light-dark(#064aa6,#a5d0ff);--err:light-dark(#971509,#ffb0a8);--warn:light-dark(#694500,#f0c767);--acc2:light-dark(#d5e6ff,#1f3d68);--glass:light-dark(#ffffffb8,#1a2132c4);--rim:inset 0 1px 0 light-dark(#fff,#ffffff40),inset 0 0 0 1px light-dark(#ffffff80,#ffffff14);
+  --sel:light-dark(#0a63d826,#5aa9ff33);--btn:light-dark(#ffffffa6,#ffffff1c);--br:999px;--bb:1px solid light-dark(#1b2a4a1f,#ffffff1f);--bh:var(--acc);--bsh:var(--rim),0 2px 8px rgba(20,40,90,.12);--bact:inset 0 2px 6px rgba(20,40,90,.3);
+  --go:linear-gradient(#1670e6,#0a57c4);--gob:1px solid #0a57c4;--gosh:inset 0 1px 0 #ffffff80,0 4px 14px rgba(10,99,216,.35);--pr:20px;--psh:var(--rim),0 24px 60px rgba(10,25,70,.38);--ir:12px;--rr:9px;--inp:light-dark(#ffffffc4,#0d1220a8);
+  --head:none;--tb:none;--foot:none;--bars:none;--tab:light-dark(#ffffffe0,#ffffff24);--tabsh:0 1px 4px rgba(20,40,90,.18);--wall:none;--ed-bg:light-dark(#ffffffe6,#141a28e0);--ed-gut:light-dark(#f3f6fcd9,#1a2132b8)}
+:root[data-ui=glass] body{background:radial-gradient(60% 70% at 12% 8%,light-dark(#bcd8ff,#23407c) 0,transparent 100%),radial-gradient(55% 65% at 92% 12%,light-dark(#e3c9ff,#4a2c78) 0,transparent 100%),radial-gradient(70% 70% at 70% 100%,light-dark(#bdeee4,#0e4f55) 0,transparent 100%),light-dark(#e6ecf8,#0e1322)}
+:root[data-ui=glass] header{border:0}:root[data-ui=glass] footer{border:0;padding:5px 20px 7px}
+:root[data-ui=glass] main{padding:0 8px;column-gap:4px}
+:root[data-ui=glass] :is(aside,#editorPane,#pdfPane){background:var(--glass);-webkit-backdrop-filter:blur(24px) saturate(1.5);backdrop-filter:blur(24px) saturate(1.5);border:0;border-radius:18px;overflow:hidden;box-shadow:var(--rim),0 8px 26px rgba(20,40,90,.16)}
+:root[data-ui=glass] #split{background:none;border-radius:3px}:root[data-ui=glass] #split:hover{background:var(--acc)}
+:root[data-ui=glass] :is(.pop,#olpanel,#addpanel,#deskmenu,.box,.CodeMirror-hints){background:light-dark(#fafcffeb,#1b2233eb);-webkit-backdrop-filter:blur(30px) saturate(1.6);backdrop-filter:blur(30px) saturate(1.6)}
+:root[data-ui=glass] :is(.pop,#deskmenu,.CodeMirror-hints){border-radius:14px}:root[data-ui=glass] .issues,:root[data-ui=glass] .issues h3{background:light-dark(#fbfcff,#1a2030)}
+@media (prefers-reduced-transparency:reduce){:root[data-ui=glass]{--glass:var(--panel);--ed-bg:var(--panel)}}
+
+/* ---------- editor color themes, made by add_looks.py ---------- */
+:root[data-editor=solarized]{--ed-bg:light-dark(#fdf6e3,#002b36);--ed-ink:light-dark(#4f656d,#93a1a1);--ed-tag:light-dark(#1e6ca4,#51a2db);--ed-bracket:light-dark(#5d61a9,#9296d3);--ed-key:light-dark(#b54314,#dc8561);--ed-math:light-dark(#836300,#d9a90c);--ed-str:light-dark(#606e00,#92a41c);--ed-num:light-dark(#ba3072,#e278ab);--ed-com:light-dark(#586b72,#8e9e9f);--ed-sel:light-dark(#e4dcc3,#0d4a59);--ed-act:light-dark(#eee7d5,#0f3842);--ed-gut:light-dark(#f4eddb,#09323d);--ed-edge:light-dark(#dad4c3,#244952);--ed-brk:light-dark(#d9da9f,#284c26);--ed-gutink:light-dark(#586b72,#8e9e9f)}
+:root[data-editor=gruvbox]{--ed-bg:light-dark(#fbf1c7,#282828);--ed-ink:light-dark(#3c3836,#ebdbb2);--ed-tag:light-dark(#9d0006,#fc7363);--ed-bracket:light-dark(#af3a03,#fe8019);--ed-key:light-dark(#8b5b0f,#fabd2f);--ed-math:light-dark(#076678,#8ec07c);--ed-str:light-dark(#6c670c,#b8bb26);--ed-num:light-dark(#8f3f71,#d3879c);--ed-com:light-dark(#6e6359,#aa9b86);--ed-sel:light-dark(#e6d5a0,#504945);--ed-act:light-dark(#ece3bb,#353535);--ed-gut:light-dark(#f2e9c0,#303030);--ed-edge:light-dark(#d8cfab,#464646);--ed-brk:light-dark(#d4cc8f,#535427);--ed-gutink:light-dark(#6e6359,#aa9b86)}
+:root[data-editor=contrast]{--ed-bg:light-dark(#ffffff,#000000);--ed-ink:light-dark(#000000,#ffffff);--ed-tag:light-dark(#0000c0,#7cc4ff);--ed-bracket:light-dark(#7a0080,#f0a8ff);--ed-key:light-dark(#9a2b00,#ffb466);--ed-math:light-dark(#00406e,#ffff66);--ed-str:light-dark(#005500,#7dff9a);--ed-num:light-dark(#00505a,#66f0ff);--ed-com:light-dark(#444444,#c8c8c8);--ed-sel:light-dark(#b5d5ff,#234f8a);--ed-act:light-dark(#f0f0f0,#0f0f0f);--ed-gut:light-dark(#f6f6f6,#090909);--ed-edge:light-dark(#dbdbdb,#242424);--ed-brk:light-dark(#b2ccb2,#264c2e);--ed-gutink:light-dark(#444444,#c8c8c8)}
+:root[data-editor=paper]{--ed-bg:#f6efdc;--ed-ink:#43352a;--ed-tag:#8a3b12;--ed-bracket:#6d4c8d;--ed-key:#9a4a00;--ed-math:#1f4f7a;--ed-str:#3f6b2a;--ed-num:#0f6a6a;--ed-com:#70624e;--ed-sel:#e3d3ab;--ed-act:#e7e1cf;--ed-gut:#ede7d4;--ed-edge:#d4cebd;--ed-brk:#bfc7a7;--ed-gutink:#70624e}
+:root[data-editor=paper] #editorWrap{color-scheme:light}
+:root[data-editor=nord]{--ed-bg:#2e3440;--ed-ink:#d8dee9;--ed-tag:#93aeca;--ed-bracket:#c2a2bc;--ed-key:#d89d8a;--ed-math:#ebcb8b;--ed-str:#a3be8c;--ed-num:#88c0d0;--ed-com:#a3acbe;--ed-sel:#4a566e;--ed-act:#3b404b;--ed-gut:#353b47;--ed-edge:#4b505b;--ed-brk:#515d57;--ed-gutink:#a3acbe}
+:root[data-editor=nord] #editorWrap{color-scheme:dark}
+:root[data-editor=dracula]{--ed-bg:#282a36;--ed-ink:#f8f8f2;--ed-tag:#ff79c6;--ed-bracket:#bd93f9;--ed-key:#ffb86c;--ed-math:#f1fa8c;--ed-str:#50fa7b;--ed-num:#8be9fd;--ed-com:#909fd2;--ed-sel:#4d5066;--ed-act:#353742;--ed-gut:#30313d;--ed-edge:#464852;--ed-brk:#34684b;--ed-gutink:#909fd2}
+:root[data-editor=dracula] #editorWrap{color-scheme:dark}
+:root[data-editor=monokai]{--ed-bg:#272822;--ed-ink:#f8f8f2;--ed-tag:#fb6b9f;--ed-bracket:#b085ff;--ed-key:#fd971f;--ed-math:#e6db74;--ed-str:#a6e22e;--ed-num:#66d9ef;--ed-com:#a29d87;--ed-sel:#4e4f43;--ed-act:#34352f;--ed-gut:#2f302a;--ed-edge:#454641;--ed-brk:#4d6026;--ed-gutink:#a29d87}
+:root[data-editor=monokai] #editorWrap{color-scheme:dark}
+:root[data-editor=bluescreen]{--ed-bg:#0000a8;--ed-ink:#e8e8e8;--ed-tag:#ffffff;--ed-bracket:#55ffff;--ed-key:#ffff55;--ed-math:#ffff9c;--ed-str:#7dff7d;--ed-num:#ffa7ff;--ed-com:#c4c4e0;--ed-sel:#2a6ad0;--ed-act:#0f0fad;--ed-gut:#0909ab;--ed-edge:#2424b4;--ed-brk:#264c9b;--ed-gutink:#b4b4d8}
+:root[data-editor=bluescreen] #editorWrap{color-scheme:dark}
+:root[data-editor=green]{--ed-bg:#06130a;--ed-ink:#4be37a;--ed-tag:#8dffae;--ed-bracket:#35c465;--ed-key:#c8ffd8;--ed-math:#d8ffe4;--ed-str:#6fe08f;--ed-num:#a8f5c0;--ed-com:#3ea561;--ed-sel:#14512b;--ed-act:#152119;--ed-gut:#0f1b13;--ed-edge:#29342c;--ed-brk:#265032;--ed-gutink:#2f9e55}
+:root[data-editor=green] #editorWrap{color-scheme:dark}
+:root[data-editor=amber]{--ed-bg:#170e02;--ed-ink:#ffb000;--ed-tag:#ffd27a;--ed-bracket:#e09500;--ed-key:#ffe3ad;--ed-math:#fff0cf;--ed-str:#ffc44d;--ed-num:#ffd890;--ed-com:#b98219;--ed-sel:#5a3c05;--ed-act:#251c11;--ed-gut:#1f160b;--ed-edge:#373025;--ed-brk:#5d4518;--ed-gutink:#b87f14}
+:root[data-editor=amber] #editorWrap{color-scheme:dark}
+</style>
 <script src="lib/codemirror.js"></script>
 <script src="lib/cm-addons.js"></script>
 <script src="lib/pdf.min.js"></script>
@@ -2195,7 +2372,8 @@ const COMMANDS = [
   {id: 'sync', label: 'Sync with Overleaf now', run: () => olLinked ? olSync(false) : $('olbtn').click()},
   {id: 'addproj', label: 'Add a project', run: () => $('projAdd').click()},
   {id: 'newfolder', label: 'New folder in Projects', run: () => { if ($('app').classList.contains('noproj')) $('projbtn').click(); newProjFolder(); }},
-  {id: 'settings', label: 'Settings', key: 'Mod+,', run: () => togglePop('setpanel', $('morebtn'))},
+  {id: 'night', label: 'Night mode: turn on or off', hay: 'dark light appearance', run: () => toggleNight()},
+  {id: 'settings', label: 'Settings', hay: 'interface style theme editor colors appearance look night dark light', key: 'Mod+,', run: () => togglePop('setpanel', $('morebtn'))},
   {id: 'help', label: 'Keyboard shortcuts and tips', run: () => openHelp()},
   {id: 'agent', label: 'Use your own AI agent with this paper', run: () => { openHelp(); $('agent').scrollIntoView(); }}
 ];
@@ -2629,7 +2807,7 @@ function runPalette() {
     const all = [
       ...files.filter(f => TEXT_EXT.test(f) || IMG_EXT.test(f)).map(f => ({main: f, sub: 'File', run: () => TEXT_EXT.test(f) ? openFile(f) : showImage(f)})),
       ...index.secs.map(s => ({main: s.title, sub: 'Section · ' + s.file, run: () => jumpTo(s.file, s.line)})),
-      ...COMMANDS.filter(c => c.id !== 'palette').map(c => ({main: c.label, sub: keyLabel(c.key) || 'Command', run: () => { lastRun.id = ''; c.run(); }})),
+      ...COMMANDS.filter(c => c.id !== 'palette').map(c => ({main: c.label, hay: c.hay, sub: keyLabel(c.key) || 'Command', run: () => { lastRun.id = ''; c.run(); }})),
       ...projects.filter(p => p.path !== root).map(p => ({main: displayName(p), sub: 'Project', run: () => openProject(tilde(p.path), false, true)})),
       ...index.labels.map(l => ({main: l.name, sub: 'Label · ' + (l.info || l.file), run: () => jumpTo(l.file, l.line)})),
       ...index.cites.map(c => ({main: c.key + (c.title ? ' · ' + c.title : ''), hay: c.who + ' ' + c.year, sub: 'Citation', run: () => jumpTo(c.file, c.line)}))
@@ -4244,16 +4422,25 @@ $('p-review').onchange = () => {
 };
 
 // ---------- settings, layout, help ----------
-const prefs = Object.assign({spell: true, live: false, theme: 'auto', size: 13.5, view: 'both', side: true, review: false}, load('ld.prefs', {}));
+const prefs = Object.assign({spell: true, live: false, theme: 'auto', ui: '', editor: '', size: 13.5, view: 'both', side: true, review: false}, load('ld.prefs', {}));
 const keepPrefs = () => save('ld.prefs', prefs);
+let drawnUi = '';
 function applyPrefs() {
-  if (prefs.theme === 'auto') { if (document.documentElement.dataset.mine) { delete document.documentElement.dataset.theme; delete document.documentElement.dataset.mine; } }
-  else { document.documentElement.dataset.theme = prefs.theme; document.documentElement.dataset.mine = '1'; }
+  ldLook(prefs);
+  if (drawnUi !== prefs.ui) { drawnUi = prefs.ui; cm.setOption('scrollbarStyle', 'null'); cm.setOption('scrollbarStyle', 'native'); } // styles have scroll bars of different widths, which the editor measures once
   cm.getWrapperElement().style.fontSize = prefs.size + 'px'; cm.refresh();
   $('sizeval').textContent = prefs.size + ' px';
 }
 for (const k of ['spell', 'live']) { $('p-' + k).checked = prefs[k]; $('p-' + k).onchange = () => { prefs[k] = $('p-' + k).checked; keepPrefs(); if (k === 'spell') { spellOff = false; $('spellnote').hidden = true; spell(); } }; }
-$('p-theme').value = prefs.theme; $('p-theme').onchange = () => { prefs.theme = $('p-theme').value; keepPrefs(); applyPrefs(); };
+for (const k of ['theme', 'ui', 'editor']) {
+  const p = $('p-' + k); p.value = prefs[k];
+  if (p.selectedIndex < 0) p.value = prefs[k] = k === 'theme' ? 'auto' : '';
+  p.onchange = () => { prefs[k] = p.value; keepPrefs(); applyPrefs(); };
+}
+function toggleNight() {
+  prefs.theme = matchMedia('(prefers-color-scheme: dark)').matches && prefs.theme === 'auto' || prefs.theme === 'dark' ? 'light' : 'dark';
+  $('p-theme').value = prefs.theme; keepPrefs(); applyPrefs(); setStatus('Night mode is ' + (prefs.theme === 'dark' ? 'on.' : 'off.'));
+}
 const resize = d => { prefs.size = Math.min(24, Math.max(10, prefs.size + d)); keepPrefs(); applyPrefs(); };
 $('p-review').checked = prefs.review;
 $('sizeup').onclick = () => resize(1); $('sizedn').onclick = () => resize(-1);
