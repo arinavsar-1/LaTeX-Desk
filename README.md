@@ -67,6 +67,8 @@ To use a browser instead of the app, run `latex-desk --tab`. `latex-desk --help`
 
 ### Night mode, styles and editor colors
 
+<img src="https://raw.githubusercontent.com/arinavsar-1/LaTeX-Desk/main/docs/interface-styles.jpg" width="100%" alt="The same sample paper in the eight interface styles, from 1991 black and white to 2025 glass, and once more in the glass style with night mode on">
+
 These are in Settings (**LaTeX Desk** → Settings… in the menu bar, **•••** → Settings, or ⌘,), and change right away. They work in any combination.
 
 - **Night mode:** Off, On, or Same as this Mac. You can also type "night" in the search box at the top.
